@@ -1,0 +1,1397 @@
+{
+ "source": {
+  "name": "Informe IEO-CSIC de resultados del sistema de monitorización del Mar Menor (marzo 2026)",
+  "url": "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe-IEO-MARZO-2026.pdf"
+ },
+ "note": "Medias estacionales de las estaciones A (norte), B (centro) y C (sur) en los muestreos in situ.",
+ "thresholds": {
+  "chl": {
+   "muy_bueno": 1.1,
+   "bueno": 1.8,
+   "source": "Real Decreto 817/2015: límites entre estados «muy bueno»/«bueno» (1,1 mg/m³) y «bueno»/«moderado» (1,8 mg/m³) para el Mar Menor"
+  },
+  "oxy": {
+   "hipoxia": 4.0,
+   "anoxia": 2.0,
+   "source": "Criterio del IMIDA (CARM) en sus informes de seguimiento: 2–4 mg/l hipoxia, < 2 mg/l anoxia",
+   "url": "https://canalmarmenor.carm.es/wp-content/uploads/2021.09.27-Informe-completo-CTD-IMIDA.pdf"
+  }
+ },
+ "series": {
+  "chl": [
+   {
+    "period": "2016 · Verano",
+    "date": "2016-08",
+    "mean": 5.46,
+    "min": 5.38,
+    "max": 5.54
+   },
+   {
+    "period": "2016 · Otoño",
+    "date": "2016-11",
+    "mean": 12.33,
+    "min": 12.33,
+    "max": 12.33
+   },
+   {
+    "period": "2017 · Invierno",
+    "date": "2017-02",
+    "mean": 6.24,
+    "min": 1.86,
+    "max": 10.63
+   },
+   {
+    "period": "2017 · Primavera",
+    "date": "2017-05",
+    "mean": 0.77,
+    "min": 0.0,
+    "max": 1.55
+   },
+   {
+    "period": "2017 · Verano",
+    "date": "2017-08",
+    "mean": 4.15,
+    "min": 0.0,
+    "max": 7.27
+   },
+   {
+    "period": "2017 · Otoño",
+    "date": "2017-11",
+    "mean": 5.02,
+    "min": 4.83,
+    "max": 5.22
+   },
+   {
+    "period": "2018 · Invierno",
+    "date": "2018-02",
+    "mean": 4.86,
+    "min": 3.45,
+    "max": 6.16
+   },
+   {
+    "period": "2018 · Primavera",
+    "date": "2018-05",
+    "mean": 0.92,
+    "min": 0.61,
+    "max": 1.23
+   },
+   {
+    "period": "2018 · Verano",
+    "date": "2018-08",
+    "mean": 2.01,
+    "min": 1.74,
+    "max": 2.29
+   },
+   {
+    "period": "2018 · Otoño",
+    "date": "2018-11",
+    "mean": 1.18,
+    "min": 0.98,
+    "max": 1.35
+   },
+   {
+    "period": "2019 · Invierno",
+    "date": "2019-02",
+    "mean": 0.55,
+    "min": 0.42,
+    "max": 0.69
+   },
+   {
+    "period": "2019 · Primavera",
+    "date": "2019-05",
+    "mean": 1.36,
+    "min": 0.97,
+    "max": 1.91
+   },
+   {
+    "period": "2019 · Verano",
+    "date": "2019-08",
+    "mean": 9.77,
+    "min": 1.31,
+    "max": 24.24
+   },
+   {
+    "period": "2019 · Otoño",
+    "date": "2019-11",
+    "mean": 20.0,
+    "min": 6.84,
+    "max": 38.52
+   },
+   {
+    "period": "2020 · Invierno",
+    "date": "2020-02",
+    "mean": 1.74,
+    "min": 1.62,
+    "max": 1.86
+   },
+   {
+    "period": "2020 · Primavera",
+    "date": "2020-05",
+    "mean": 2.56,
+    "min": 1.99,
+    "max": 3.06
+   },
+   {
+    "period": "2020 · Verano",
+    "date": "2020-08",
+    "mean": 1.35,
+    "min": 0.78,
+    "max": 1.85
+   },
+   {
+    "period": "2020 · Otoño",
+    "date": "2020-11",
+    "mean": 1.91,
+    "min": 1.24,
+    "max": 2.67
+   },
+   {
+    "period": "2021 · Invierno",
+    "date": "2021-02",
+    "mean": 0.94,
+    "min": 0.87,
+    "max": 1.0
+   },
+   {
+    "period": "2021 · Primavera",
+    "date": "2021-05",
+    "mean": 1.15,
+    "min": 0.53,
+    "max": 1.49
+   },
+   {
+    "period": "2021 · Verano",
+    "date": "2021-08",
+    "mean": 8.43,
+    "min": 2.39,
+    "max": 16.16
+   },
+   {
+    "period": "2021 · Otoño",
+    "date": "2021-11",
+    "mean": 3.37,
+    "min": 1.93,
+    "max": 4.48
+   },
+   {
+    "period": "2022 · Invierno",
+    "date": "2022-02",
+    "mean": 2.64,
+    "min": 1.86,
+    "max": 3.71
+   },
+   {
+    "period": "2022 · Primavera",
+    "date": "2022-05",
+    "mean": 2.49,
+    "min": 1.22,
+    "max": 3.61
+   },
+   {
+    "period": "2022 · Verano",
+    "date": "2022-08",
+    "mean": 1.82,
+    "min": 1.07,
+    "max": 3.12
+   },
+   {
+    "period": "2022 · Otoño",
+    "date": "2022-11",
+    "mean": 2.17,
+    "min": 1.34,
+    "max": 3.91
+   },
+   {
+    "period": "2023 · Invierno",
+    "date": "2023-02",
+    "mean": 1.0,
+    "min": 0.71,
+    "max": 1.5
+   },
+   {
+    "period": "2023 · Primavera",
+    "date": "2023-05",
+    "mean": 1.11,
+    "min": 0.78,
+    "max": 1.57
+   },
+   {
+    "period": "2023 · Verano",
+    "date": "2023-08",
+    "mean": 1.14,
+    "min": 0.83,
+    "max": 1.48
+   },
+   {
+    "period": "2023 · Otoño",
+    "date": "2023-11",
+    "mean": 2.06,
+    "min": 1.14,
+    "max": 3.19
+   },
+   {
+    "period": "2024 · Invierno",
+    "date": "2024-02",
+    "mean": 1.04,
+    "min": 0.73,
+    "max": 1.37
+   },
+   {
+    "period": "2024 · Primavera",
+    "date": "2024-05",
+    "mean": 1.24,
+    "min": 1.0,
+    "max": 1.57
+   },
+   {
+    "period": "2024 · Verano",
+    "date": "2024-08",
+    "mean": 1.19,
+    "min": 1.01,
+    "max": 1.51
+   },
+   {
+    "period": "2024 · Otoño",
+    "date": "2024-11",
+    "mean": 1.3,
+    "min": 1.0,
+    "max": 1.5
+   },
+   {
+    "period": "2025 · Invierno",
+    "date": "2025-02",
+    "mean": 0.9,
+    "min": 0.4,
+    "max": 1.4
+   },
+   {
+    "period": "2025 · Primavera",
+    "date": "2025-05",
+    "mean": 1.0,
+    "min": 0.8,
+    "max": 1.3
+   },
+   {
+    "period": "2025 · Verano",
+    "date": "2025-08",
+    "mean": 1.2,
+    "min": 0.6,
+    "max": 2.4
+   },
+   {
+    "period": "2025 · Otoño",
+    "date": "2025-11",
+    "mean": 3.1,
+    "min": 1.6,
+    "max": 6.5
+   },
+   {
+    "period": "2026 · Invierno",
+    "date": "2026-02",
+    "mean": 2.4,
+    "min": 1.9,
+    "max": 3.3
+   }
+  ],
+  "temp_sup": [
+   {
+    "period": "2016 · Verano",
+    "date": "2016-08",
+    "mean": 25.9,
+    "min": 25.9,
+    "max": 25.9
+   },
+   {
+    "period": "2016 · Otoño",
+    "date": "2016-11",
+    "mean": 22.1,
+    "min": 22.1,
+    "max": 22.1
+   },
+   {
+    "period": "2017 · Invierno",
+    "date": "2017-02",
+    "mean": 13.2,
+    "min": 10.5,
+    "max": 15.8
+   },
+   {
+    "period": "2017 · Primavera",
+    "date": "2017-05",
+    "mean": 22.9,
+    "min": 18.5,
+    "max": 29.8
+   },
+   {
+    "period": "2017 · Verano",
+    "date": "2017-08",
+    "mean": 29.1,
+    "min": 27.7,
+    "max": 30.4
+   },
+   {
+    "period": "2017 · Otoño",
+    "date": "2017-11",
+    "mean": 22.3,
+    "min": 19.0,
+    "max": 25.5
+   },
+   {
+    "period": "2018 · Invierno",
+    "date": "2018-02",
+    "mean": 13.0,
+    "min": 12.1,
+    "max": 14.7
+   },
+   {
+    "period": "2018 · Primavera",
+    "date": "2018-05",
+    "mean": 23.1,
+    "min": 21.3,
+    "max": 24.9
+   },
+   {
+    "period": "2018 · Verano",
+    "date": "2018-08",
+    "mean": 28.9,
+    "min": 28.8,
+    "max": 29.0
+   },
+   {
+    "period": "2018 · Otoño",
+    "date": "2018-11",
+    "mean": 18.7,
+    "min": 13.7,
+    "max": 25.8
+   },
+   {
+    "period": "2019 · Invierno",
+    "date": "2019-02",
+    "mean": 13.1,
+    "min": 11.8,
+    "max": 14.4
+   },
+   {
+    "period": "2019 · Primavera",
+    "date": "2019-05",
+    "mean": 21.6,
+    "min": 16.8,
+    "max": 24.6
+   },
+   {
+    "period": "2019 · Verano",
+    "date": "2019-08",
+    "mean": 27.0,
+    "min": 25.7,
+    "max": 28.7
+   },
+   {
+    "period": "2019 · Otoño",
+    "date": "2019-11",
+    "mean": 21.1,
+    "min": 13.9,
+    "max": 26.0
+   },
+   {
+    "period": "2020 · Invierno",
+    "date": "2020-02",
+    "mean": 14.2,
+    "min": 13.5,
+    "max": 15.2
+   },
+   {
+    "period": "2020 · Primavera",
+    "date": "2020-05",
+    "mean": 22.5,
+    "min": 19.1,
+    "max": 25.8
+   },
+   {
+    "period": "2020 · Verano",
+    "date": "2020-08",
+    "mean": 28.5,
+    "min": 27.1,
+    "max": 30.2
+   },
+   {
+    "period": "2020 · Otoño",
+    "date": "2020-11",
+    "mean": 18.1,
+    "min": 13.2,
+    "max": 21.4
+   },
+   {
+    "period": "2021 · Invierno",
+    "date": "2021-02",
+    "mean": 13.9,
+    "min": 10.1,
+    "max": 16.2
+   },
+   {
+    "period": "2021 · Primavera",
+    "date": "2021-05",
+    "mean": 22.5,
+    "min": 17.9,
+    "max": 25.9
+   },
+   {
+    "period": "2021 · Verano",
+    "date": "2021-08",
+    "mean": 28.3,
+    "min": 26.0,
+    "max": 29.5
+   },
+   {
+    "period": "2021 · Otoño",
+    "date": "2021-11",
+    "mean": 16.7,
+    "min": 12.9,
+    "max": 21.4
+   },
+   {
+    "period": "2022 · Invierno",
+    "date": "2022-02",
+    "mean": 14.1,
+    "min": 12.2,
+    "max": 15.4
+   },
+   {
+    "period": "2022 · Primavera",
+    "date": "2022-05",
+    "mean": 21.0,
+    "min": 13.3,
+    "max": 26.8
+   },
+   {
+    "period": "2022 · Verano",
+    "date": "2022-08",
+    "mean": 28.3,
+    "min": 25.3,
+    "max": 30.3
+   },
+   {
+    "period": "2022 · Otoño",
+    "date": "2022-11",
+    "mean": 18.7,
+    "min": 15.3,
+    "max": 23.7
+   },
+   {
+    "period": "2023 · Invierno",
+    "date": "2023-02",
+    "mean": 14.4,
+    "min": 10.6,
+    "max": 19.4
+   },
+   {
+    "period": "2023 · Primavera",
+    "date": "2023-05",
+    "mean": 24.1,
+    "min": 19.8,
+    "max": 28.6
+   },
+   {
+    "period": "2023 · Verano",
+    "date": "2023-08",
+    "mean": 29.4,
+    "min": 25.8,
+    "max": 31.2
+   },
+   {
+    "period": "2023 · Otoño",
+    "date": "2023-11",
+    "mean": 18.3,
+    "min": 13.2,
+    "max": 25.6
+   },
+   {
+    "period": "2024 · Invierno",
+    "date": "2024-02",
+    "mean": 13.9,
+    "min": 11.5,
+    "max": 16.2
+   },
+   {
+    "period": "2024 · Primavera",
+    "date": "2024-05",
+    "mean": 22.2,
+    "min": 17.0,
+    "max": 26.1
+   },
+   {
+    "period": "2024 · Verano",
+    "date": "2024-08",
+    "mean": 29.1,
+    "min": 25.3,
+    "max": 31.0
+   },
+   {
+    "period": "2024 · Otoño",
+    "date": "2024-11",
+    "mean": 19.5,
+    "min": 13.0,
+    "max": 25.0
+   },
+   {
+    "period": "2025 · Invierno",
+    "date": "2025-02",
+    "mean": 14.3,
+    "min": 12.1,
+    "max": 16.4
+   },
+   {
+    "period": "2025 · Primavera",
+    "date": "2025-05",
+    "mean": 23.3,
+    "min": 17.6,
+    "max": 29.1
+   },
+   {
+    "period": "2025 · Verano",
+    "date": "2025-08",
+    "mean": 28.9,
+    "min": 25.9,
+    "max": 30.7
+   },
+   {
+    "period": "2025 · Otoño",
+    "date": "2025-11",
+    "mean": 21.1,
+    "min": 13.3,
+    "max": 24.4
+   },
+   {
+    "period": "2026 · Invierno",
+    "date": "2026-02",
+    "mean": 12.8,
+    "min": 11.6,
+    "max": 14.9
+   }
+  ],
+  "temp_fondo": [
+   {
+    "period": "2016 · Verano",
+    "date": "2016-08",
+    "mean": 25.8,
+    "min": 25.8,
+    "max": 25.8
+   },
+   {
+    "period": "2016 · Otoño",
+    "date": "2016-11",
+    "mean": 23.0,
+    "min": 23.0,
+    "max": 23.0
+   },
+   {
+    "period": "2017 · Invierno",
+    "date": "2017-02",
+    "mean": 14.0,
+    "min": 12.1,
+    "max": 16.0
+   },
+   {
+    "period": "2017 · Primavera",
+    "date": "2017-05",
+    "mean": 22.8,
+    "min": 18.3,
+    "max": 29.7
+   },
+   {
+    "period": "2017 · Verano",
+    "date": "2017-08",
+    "mean": 29.0,
+    "min": 27.5,
+    "max": 30.5
+   },
+   {
+    "period": "2017 · Otoño",
+    "date": "2017-11",
+    "mean": 22.3,
+    "min": 19.0,
+    "max": 25.5
+   },
+   {
+    "period": "2018 · Invierno",
+    "date": "2018-02",
+    "mean": 13.0,
+    "min": 11.8,
+    "max": 14.8
+   },
+   {
+    "period": "2018 · Primavera",
+    "date": "2018-05",
+    "mean": 23.4,
+    "min": 22.0,
+    "max": 24.8
+   },
+   {
+    "period": "2018 · Verano",
+    "date": "2018-08",
+    "mean": 29.0,
+    "min": 28.5,
+    "max": 29.4
+   },
+   {
+    "period": "2018 · Otoño",
+    "date": "2018-11",
+    "mean": 18.9,
+    "min": 14.2,
+    "max": 25.4
+   },
+   {
+    "period": "2019 · Invierno",
+    "date": "2019-02",
+    "mean": 13.8,
+    "min": 12.9,
+    "max": 14.8
+   },
+   {
+    "period": "2019 · Primavera",
+    "date": "2019-05",
+    "mean": 21.6,
+    "min": 17.2,
+    "max": 24.6
+   },
+   {
+    "period": "2019 · Verano",
+    "date": "2019-08",
+    "mean": 26.4,
+    "min": 24.6,
+    "max": 28.6
+   },
+   {
+    "period": "2019 · Otoño",
+    "date": "2019-11",
+    "mean": 20.1,
+    "min": 13.8,
+    "max": 25.2
+   },
+   {
+    "period": "2020 · Invierno",
+    "date": "2020-02",
+    "mean": 13.9,
+    "min": 13.0,
+    "max": 15.4
+   },
+   {
+    "period": "2020 · Primavera",
+    "date": "2020-05",
+    "mean": 22.0,
+    "min": 18.9,
+    "max": 25.1
+   },
+   {
+    "period": "2020 · Verano",
+    "date": "2020-08",
+    "mean": 28.5,
+    "min": 27.0,
+    "max": 30.2
+   },
+   {
+    "period": "2020 · Otoño",
+    "date": "2020-11",
+    "mean": 18.3,
+    "min": 13.5,
+    "max": 21.6
+   },
+   {
+    "period": "2021 · Invierno",
+    "date": "2021-02",
+    "mean": 13.8,
+    "min": 10.2,
+    "max": 15.8
+   },
+   {
+    "period": "2021 · Primavera",
+    "date": "2021-05",
+    "mean": 22.4,
+    "min": 18.0,
+    "max": 25.8
+   },
+   {
+    "period": "2021 · Verano",
+    "date": "2021-08",
+    "mean": 28.1,
+    "min": 26.2,
+    "max": 29.8
+   },
+   {
+    "period": "2021 · Otoño",
+    "date": "2021-11",
+    "mean": 16.7,
+    "min": 12.9,
+    "max": 21.4
+   },
+   {
+    "period": "2022 · Invierno",
+    "date": "2022-02",
+    "mean": 14.1,
+    "min": 12.1,
+    "max": 15.4
+   },
+   {
+    "period": "2022 · Primavera",
+    "date": "2022-05",
+    "mean": 21.1,
+    "min": 13.7,
+    "max": 26.7
+   },
+   {
+    "period": "2022 · Verano",
+    "date": "2022-08",
+    "mean": 28.3,
+    "min": 25.2,
+    "max": 30.4
+   },
+   {
+    "period": "2022 · Otoño",
+    "date": "2022-11",
+    "mean": 18.5,
+    "min": 15.3,
+    "max": 23.7
+   },
+   {
+    "period": "2023 · Invierno",
+    "date": "2023-02",
+    "mean": 14.3,
+    "min": 10.6,
+    "max": 19.4
+   },
+   {
+    "period": "2023 · Primavera",
+    "date": "2023-05",
+    "mean": 24.1,
+    "min": 19.7,
+    "max": 28.6
+   },
+   {
+    "period": "2023 · Verano",
+    "date": "2023-08",
+    "mean": 29.4,
+    "min": 25.6,
+    "max": 31.2
+   },
+   {
+    "period": "2023 · Otoño",
+    "date": "2023-11",
+    "mean": 18.5,
+    "min": 13.2,
+    "max": 25.6
+   },
+   {
+    "period": "2024 · Invierno",
+    "date": "2024-02",
+    "mean": 13.8,
+    "min": 11.6,
+    "max": 16.1
+   },
+   {
+    "period": "2024 · Primavera",
+    "date": "2024-05",
+    "mean": 22.2,
+    "min": 16.9,
+    "max": 26.3
+   },
+   {
+    "period": "2024 · Verano",
+    "date": "2024-08",
+    "mean": 29.1,
+    "min": 25.4,
+    "max": 30.8
+   },
+   {
+    "period": "2024 · Otoño",
+    "date": "2024-11",
+    "mean": 19.5,
+    "min": 13.0,
+    "max": 25.0
+   },
+   {
+    "period": "2025 · Invierno",
+    "date": "2025-02",
+    "mean": 14.2,
+    "min": 12.1,
+    "max": 16.3
+   },
+   {
+    "period": "2025 · Primavera",
+    "date": "2025-05",
+    "mean": 23.2,
+    "min": 17.5,
+    "max": 28.9
+   },
+   {
+    "period": "2025 · Verano",
+    "date": "2025-08",
+    "mean": 28.9,
+    "min": 25.9,
+    "max": 30.9
+   },
+   {
+    "period": "2025 · Otoño",
+    "date": "2025-11",
+    "mean": 21.1,
+    "min": 13.2,
+    "max": 24.4
+   },
+   {
+    "period": "2026 · Invierno",
+    "date": "2026-02",
+    "mean": 12.7,
+    "min": 11.5,
+    "max": 14.8
+   }
+  ],
+  "oxy_sup": [
+   {
+    "period": "2016 · Verano",
+    "date": "2016-08",
+    "mean": 6.2,
+    "min": 5.9,
+    "max": 6.4
+   },
+   {
+    "period": "2016 · Otoño",
+    "date": "2016-11",
+    "mean": 5.2,
+    "min": 5.2,
+    "max": 5.2
+   },
+   {
+    "period": "2017 · Invierno",
+    "date": "2017-02",
+    "mean": 8.1,
+    "min": 7.6,
+    "max": 8.6
+   },
+   {
+    "period": "2017 · Primavera",
+    "date": "2017-05",
+    "mean": 6.7,
+    "min": 6.1,
+    "max": 7.2
+   },
+   {
+    "period": "2017 · Verano",
+    "date": "2017-08",
+    "mean": 6.3,
+    "min": 6.2,
+    "max": 6.5
+   },
+   {
+    "period": "2017 · Otoño",
+    "date": "2017-11",
+    "mean": 6.5,
+    "min": 5.9,
+    "max": 7.2
+   },
+   {
+    "period": "2018 · Invierno",
+    "date": "2018-02",
+    "mean": 8.1,
+    "min": 7.7,
+    "max": 8.2
+   },
+   {
+    "period": "2018 · Primavera",
+    "date": "2018-05",
+    "mean": 6.7,
+    "min": 6.3,
+    "max": 7.1
+   },
+   {
+    "period": "2018 · Verano",
+    "date": "2018-08",
+    "mean": 6.1,
+    "min": 6.1,
+    "max": 6.2
+   },
+   {
+    "period": "2018 · Otoño",
+    "date": "2018-11",
+    "mean": 7.2,
+    "min": 6.3,
+    "max": 7.8
+   },
+   {
+    "period": "2019 · Invierno",
+    "date": "2019-02",
+    "mean": 7.9,
+    "min": 7.8,
+    "max": 8.0
+   },
+   {
+    "period": "2019 · Primavera",
+    "date": "2019-05",
+    "mean": 6.8,
+    "min": 6.6,
+    "max": 7.1
+   },
+   {
+    "period": "2019 · Verano",
+    "date": "2019-08",
+    "mean": 7.9,
+    "min": 5.9,
+    "max": 14.4
+   },
+   {
+    "period": "2019 · Otoño",
+    "date": "2019-11",
+    "mean": 7.7,
+    "min": 6.0,
+    "max": 9.7
+   },
+   {
+    "period": "2020 · Invierno",
+    "date": "2020-02",
+    "mean": 8.5,
+    "min": 7.8,
+    "max": 9.3
+   },
+   {
+    "period": "2020 · Primavera",
+    "date": "2020-05",
+    "mean": 8.7,
+    "min": 6.6,
+    "max": 10.9
+   },
+   {
+    "period": "2020 · Verano",
+    "date": "2020-08",
+    "mean": 6.3,
+    "min": 6.0,
+    "max": 6.4
+   },
+   {
+    "period": "2020 · Otoño",
+    "date": "2020-11",
+    "mean": 7.5,
+    "min": 7.1,
+    "max": 8.2
+   },
+   {
+    "period": "2021 · Invierno",
+    "date": "2021-02",
+    "mean": 7.9,
+    "min": 7.5,
+    "max": 8.3
+   },
+   {
+    "period": "2021 · Primavera",
+    "date": "2021-05",
+    "mean": 7.0,
+    "min": 6.4,
+    "max": 7.8
+   },
+   {
+    "period": "2021 · Verano",
+    "date": "2021-08",
+    "mean": 6.0,
+    "min": 5.2,
+    "max": 6.4
+   },
+   {
+    "period": "2021 · Otoño",
+    "date": "2021-11",
+    "mean": 7.5,
+    "min": 6.8,
+    "max": 7.9
+   },
+   {
+    "period": "2022 · Invierno",
+    "date": "2022-02",
+    "mean": 7.9,
+    "min": 7.8,
+    "max": 8.0
+   },
+   {
+    "period": "2022 · Primavera",
+    "date": "2022-05",
+    "mean": 7.9,
+    "min": 6.7,
+    "max": 8.7
+   },
+   {
+    "period": "2022 · Verano",
+    "date": "2022-08",
+    "mean": 6.3,
+    "min": 5.6,
+    "max": 6.8
+   },
+   {
+    "period": "2022 · Otoño",
+    "date": "2022-11",
+    "mean": 8.6,
+    "min": 7.5,
+    "max": 10.0
+   },
+   {
+    "period": "2023 · Invierno",
+    "date": "2023-02",
+    "mean": 10.2,
+    "min": 9.7,
+    "max": 10.7
+   },
+   {
+    "period": "2023 · Primavera",
+    "date": "2023-05",
+    "mean": 7.4,
+    "min": 6.6,
+    "max": 8.9
+   },
+   {
+    "period": "2023 · Verano",
+    "date": "2023-08",
+    "mean": 6.2,
+    "min": 5.7,
+    "max": 6.6
+   },
+   {
+    "period": "2023 · Otoño",
+    "date": "2023-11",
+    "mean": 8.0,
+    "min": 6.1,
+    "max": 9.2
+   },
+   {
+    "period": "2024 · Invierno",
+    "date": "2024-02",
+    "mean": 9.4,
+    "min": 9.2,
+    "max": 9.7
+   },
+   {
+    "period": "2024 · Primavera",
+    "date": "2024-05",
+    "mean": 7.2,
+    "min": 6.6,
+    "max": 8.0
+   },
+   {
+    "period": "2024 · Verano",
+    "date": "2024-08",
+    "mean": 6.4,
+    "min": 6.1,
+    "max": 6.7
+   },
+   {
+    "period": "2024 · Otoño",
+    "date": "2024-11",
+    "mean": 7.4,
+    "min": 6.5,
+    "max": 8.5
+   },
+   {
+    "period": "2025 · Invierno",
+    "date": "2025-02",
+    "mean": 8.5,
+    "min": 8.0,
+    "max": 8.8
+   },
+   {
+    "period": "2025 · Primavera",
+    "date": "2025-05",
+    "mean": 7.2,
+    "min": 6.0,
+    "max": 8.3
+   },
+   {
+    "period": "2025 · Verano",
+    "date": "2025-08",
+    "mean": 6.1,
+    "min": 5.45,
+    "max": 6.3
+   },
+   {
+    "period": "2025 · Otoño",
+    "date": "2025-11",
+    "mean": 6.8,
+    "min": 5.9,
+    "max": 8.3
+   },
+   {
+    "period": "2026 · Invierno",
+    "date": "2026-02",
+    "mean": 8.5,
+    "min": 8.0,
+    "max": 8.9
+   }
+  ],
+  "oxy_fondo": [
+   {
+    "period": "2016 · Verano",
+    "date": "2016-08",
+    "mean": 5.8,
+    "min": 5.0,
+    "max": 6.6
+   },
+   {
+    "period": "2016 · Otoño",
+    "date": "2016-11",
+    "mean": 4.7,
+    "min": 4.7,
+    "max": 4.7
+   },
+   {
+    "period": "2017 · Invierno",
+    "date": "2017-02",
+    "mean": 7.8,
+    "min": 7.5,
+    "max": 8.1
+   },
+   {
+    "period": "2017 · Primavera",
+    "date": "2017-05",
+    "mean": 6.7,
+    "min": 6.0,
+    "max": 7.3
+   },
+   {
+    "period": "2017 · Verano",
+    "date": "2017-08",
+    "mean": 6.2,
+    "min": 6.0,
+    "max": 6.4
+   },
+   {
+    "period": "2017 · Otoño",
+    "date": "2017-11",
+    "mean": 6.6,
+    "min": 6.1,
+    "max": 7.2
+   },
+   {
+    "period": "2018 · Invierno",
+    "date": "2018-02",
+    "mean": 8.0,
+    "min": 7.8,
+    "max": 8.2
+   },
+   {
+    "period": "2018 · Primavera",
+    "date": "2018-05",
+    "mean": 6.7,
+    "min": 6.3,
+    "max": 7.1
+   },
+   {
+    "period": "2018 · Verano",
+    "date": "2018-08",
+    "mean": 6.1,
+    "min": 6.0,
+    "max": 6.2
+   },
+   {
+    "period": "2018 · Otoño",
+    "date": "2018-11",
+    "mean": 7.2,
+    "min": 6.3,
+    "max": 7.7
+   },
+   {
+    "period": "2019 · Invierno",
+    "date": "2019-02",
+    "mean": 7.8,
+    "min": 7.8,
+    "max": 7.8
+   },
+   {
+    "period": "2019 · Primavera",
+    "date": "2019-05",
+    "mean": 6.7,
+    "min": 6.5,
+    "max": 7.1
+   },
+   {
+    "period": "2019 · Verano",
+    "date": "2019-08",
+    "mean": 4.2,
+    "min": 0.6,
+    "max": 7.5
+   },
+   {
+    "period": "2019 · Otoño",
+    "date": "2019-11",
+    "mean": 5.3,
+    "min": 0.6,
+    "max": 8.9
+   },
+   {
+    "period": "2020 · Invierno",
+    "date": "2020-02",
+    "mean": 8.2,
+    "min": 7.7,
+    "max": 8.5
+   },
+   {
+    "period": "2020 · Primavera",
+    "date": "2020-05",
+    "mean": 9.0,
+    "min": 7.1,
+    "max": 10.9
+   },
+   {
+    "period": "2020 · Verano",
+    "date": "2020-08",
+    "mean": 6.2,
+    "min": 5.9,
+    "max": 6.4
+   },
+   {
+    "period": "2020 · Otoño",
+    "date": "2020-11",
+    "mean": 7.5,
+    "min": 7.1,
+    "max": 8.2
+   },
+   {
+    "period": "2021 · Invierno",
+    "date": "2021-02",
+    "mean": 7.9,
+    "min": 7.7,
+    "max": 8.1
+   },
+   {
+    "period": "2021 · Primavera",
+    "date": "2021-05",
+    "mean": 7.1,
+    "min": 6.4,
+    "max": 7.8
+   },
+   {
+    "period": "2021 · Verano",
+    "date": "2021-08",
+    "mean": 5.2,
+    "min": 3.7,
+    "max": 6.4
+   },
+   {
+    "period": "2021 · Otoño",
+    "date": "2021-11",
+    "mean": 7.5,
+    "min": 6.8,
+    "max": 8.0
+   },
+   {
+    "period": "2022 · Invierno",
+    "date": "2022-02",
+    "mean": 7.9,
+    "min": 7.8,
+    "max": 8.1
+   },
+   {
+    "period": "2022 · Primavera",
+    "date": "2022-05",
+    "mean": 7.9,
+    "min": 6.7,
+    "max": 8.6
+   },
+   {
+    "period": "2022 · Verano",
+    "date": "2022-08",
+    "mean": 6.3,
+    "min": 5.5,
+    "max": 6.9
+   },
+   {
+    "period": "2022 · Otoño",
+    "date": "2022-11",
+    "mean": 8.9,
+    "min": 7.6,
+    "max": 10.0
+   },
+   {
+    "period": "2023 · Invierno",
+    "date": "2023-02",
+    "mean": 10.2,
+    "min": 9.6,
+    "max": 10.8
+   },
+   {
+    "period": "2023 · Primavera",
+    "date": "2023-05",
+    "mean": 7.3,
+    "min": 6.6,
+    "max": 8.7
+   },
+   {
+    "period": "2023 · Verano",
+    "date": "2023-08",
+    "mean": 6.1,
+    "min": 5.2,
+    "max": 6.8
+   },
+   {
+    "period": "2023 · Otoño",
+    "date": "2023-11",
+    "mean": 8.0,
+    "min": 6.1,
+    "max": 9.3
+   },
+   {
+    "period": "2024 · Invierno",
+    "date": "2024-02",
+    "mean": 9.3,
+    "min": 8.8,
+    "max": 9.8
+   },
+   {
+    "period": "2024 · Primavera",
+    "date": "2024-05",
+    "mean": 7.2,
+    "min": 6.6,
+    "max": 8.1
+   },
+   {
+    "period": "2024 · Verano",
+    "date": "2024-08",
+    "mean": 6.5,
+    "min": 6.0,
+    "max": 6.8
+   },
+   {
+    "period": "2024 · Otoño",
+    "date": "2024-11",
+    "mean": 7.4,
+    "min": 6.3,
+    "max": 8.5
+   },
+   {
+    "period": "2025 · Invierno",
+    "date": "2025-02",
+    "mean": 8.5,
+    "min": 8.0,
+    "max": 8.9
+   },
+   {
+    "period": "2025 · Primavera",
+    "date": "2025-05",
+    "mean": 7.3,
+    "min": 6.0,
+    "max": 8.3
+   },
+   {
+    "period": "2025 · Verano",
+    "date": "2025-08",
+    "mean": 6.0,
+    "min": 5.5,
+    "max": 6.3
+   },
+   {
+    "period": "2025 · Otoño",
+    "date": "2025-11",
+    "mean": 6.6,
+    "min": 5.7,
+    "max": 8.4
+   },
+   {
+    "period": "2026 · Invierno",
+    "date": "2026-02",
+    "mean": 8.5,
+    "min": 7.9,
+    "max": 9.0
+   }
+  ]
+ }
+}

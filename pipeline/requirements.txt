@@ -1,0 +1,6 @@
+numpy
+rasterio
+requests
+pillow
+shapely>=2
+pypdf

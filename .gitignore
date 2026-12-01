@@ -1,0 +1,23 @@
+# Datos crudos y cachés de descarga: pesados y regenerables con pipeline/
+data/raw/
+
+# Node / build
+node_modules/
+dist/
+.wrangler/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Entorno y secretos
+.env
+.env.*
+.dev.vars
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini

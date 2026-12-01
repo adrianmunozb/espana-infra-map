@@ -1,0 +1,100 @@
+# Ingesta por lotes de las fuentes que no son tiempo real.
+# Los datos en tiempo real (Renfe, DGT) van por las Pages Functions de app/functions;
+# REE demanda y Open-Meteo se piden directamente desde el navegador.
+#
+#   semanal (lunes 05:17 UTC): INE + Sentinel-2 Mar Menor
+#   mensual (día 3, 05:23 UTC): REE generación
+#   manual (Actions → Ingesta de datos → Run workflow): cualquiera, incluido el informe IEO
+name: Ingesta de datos
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+    - cron: '23 5 3 * *'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Qué fuente actualizar
+        type: choice
+        options: [ine, sat, ree, ieo, all]
+        default: all
+      ieo_url:
+        description: 'Solo para ieo: URL del PDF del nuevo informe IEO (vacío = el que figura en el script)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+# Un solo job a la vez escribiendo en main
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  ine:
+    if: github.event.schedule == '17 5 * * 1' || contains(fromJSON('["ine","all"]'), github.event.inputs.task)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python pipeline/build_ine.py
+      - run: bash .github/scripts/commit-data.sh INE
+
+  ree:
+    if: github.event.schedule == '23 5 3 * *' || contains(fromJSON('["ree","all"]'), github.event.inputs.task)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python pipeline/build_ree.py
+      - run: bash .github/scripts/commit-data.sh REE
+
+  sat:
+    if: github.event.schedule == '17 5 * * 1' || contains(fromJSON('["sat","all"]'), github.event.inputs.task)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: pipeline/requirements.txt }
+      - run: pip install -r pipeline/requirements.txt
+      # Caché de escenas ya procesadas (data/raw/s2/*.npz): sin ella cada ejecución
+      # volvería a descargar desde 2018. La primera ejecución tarda bastante más.
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/raw/s2
+          key: s2-${{ github.run_id }}
+          restore-keys: s2-
+      # Los dos últimos meses pueden recibir escenas nuevas (o despejadas): se recalculan siempre
+      - name: Invalida los meses recientes
+        run: |
+          for m in "$(date -u +%Y-%m)" "$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%Y-%m)"; do
+            rm -f "data/raw/s2/$m.npz"
+          done
+      - run: python pipeline/build_marmenor_sat.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: data/raw/s2
+          key: s2-${{ github.run_id }}
+      - run: bash .github/scripts/commit-data.sh "Sentinel-2 Mar Menor"
+
+  ieo:
+    if: contains(fromJSON('["ieo","all"]'), github.event.inputs.task)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - run: pip install pypdf
+      - run: python pipeline/build_marmenor_ieo.py $IEO_URL
+        env:
+          IEO_URL: ${{ github.event.inputs.ieo_url }}
+      - run: bash .github/scripts/commit-data.sh "informe IEO"
