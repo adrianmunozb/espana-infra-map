@@ -9,6 +9,11 @@
 #   Sentinel-2: lunes y jueves 05:17 UTC (revisita de ~3-5 días sobre el Mar Menor).
 #   REE: día 3 de cada mes, 05:23 UTC (datos anuales; recoge el año cerrado en enero y
 #        las revisiones posteriores).
+#   Embalses (MITECO, boletín hidrológico): martes 15:13 UTC, con reintentos miércoles y
+#        jueves 07:13 UTC. El MITECO publica el boletín los martes con datos de ese día y
+#        regenera BD-Embalses.zip hacia las 12-13 UTC (a veces se retrasa a miércoles por
+#        festivos). Si el .zip no ha cambiado (Last-Modified en pipeline/state/
+#        embalses_source.json) el script sale sin tocar nada y no hay commit.
 #   manual (Actions → Ingesta de datos → Run workflow): cualquiera, incluido el informe IEO
 name: Ingesta de datos
 
@@ -17,12 +22,14 @@ on:
     - cron: '37 9 * * 1-5'
     - cron: '17 5 * * 1,4'
     - cron: '23 5 3 * *'
+    - cron: '13 15 * * 2'
+    - cron: '13 7 * * 3,4'
   workflow_dispatch:
     inputs:
       task:
         description: Qué fuente actualizar
         type: choice
-        options: [ine, sat, ree, ieo, all]
+        options: [ine, sat, ree, ieo, embalses, all]
         default: all
       ieo_url:
         description: 'Solo para ieo: URL del PDF del nuevo informe IEO (vacío = el que figura en el script)'
@@ -59,6 +66,19 @@ jobs:
         with: { python-version: '3.12' }
       - run: python pipeline/build_ree.py
       - run: bash .github/scripts/commit-data.sh REE
+
+  embalses:
+    if: github.event.schedule == '13 15 * * 2' || github.event.schedule == '13 7 * * 3,4' || contains(fromJSON('["embalses","all"]'), github.event.inputs.task)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install access-parser
+      # Lanzado a mano se fuerza el reproceso aunque el .zip no haya cambiado
+      - run: python pipeline/build_embalses.py ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+      - run: bash .github/scripts/commit-data.sh "embalses (MITECO)"
 
   sat:
     if: github.event.schedule == '17 5 * * 1,4' || contains(fromJSON('["sat","all"]'), github.event.inputs.task)

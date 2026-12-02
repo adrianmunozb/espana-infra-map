@@ -1,0 +1,1330 @@
+{
+"cantabrico-occidental--alfilorios": [
+-5.9172,
+43.2891
+],
+"cantabrico-occidental--alsa-mediajo": [
+-4.0235,
+43.091
+],
+"cantabrico-occidental--arbon": [
+-6.7622,
+43.4312
+],
+"cantabrico-occidental--barca": [
+-6.349,
+43.3027
+],
+"cantabrico-occidental--cohilla": [
+-4.3886,
+43.1331
+],
+"cantabrico-occidental--doiras": [
+-6.8401,
+43.3304
+],
+"cantabrico-occidental--rioseco": [
+-5.4648,
+43.2241
+],
+"cantabrico-occidental--salime": [
+-6.8895,
+43.1524
+],
+"cantabrico-occidental--tanes": [
+-5.4014,
+43.2042
+],
+"cantabrico-oriental--anarbe": [
+-1.8751,
+43.2118
+],
+"cantabrico-oriental--ibiur": [
+-2.1221,
+43.073
+],
+"cantabrico-oriental--ordunte": [
+-3.2968,
+43.1521
+],
+"cataluna--baells": [
+1.8968,
+42.1493
+],
+"cataluna--boadella": [
+2.8334,
+42.3408
+],
+"cataluna--llosa-del-cavall": [
+1.6089,
+42.1191
+],
+"cataluna--riudecanyes": [
+0.9501,
+41.1375
+],
+"cataluna--sau": [
+2.4,
+41.97
+],
+"cataluna--susqueda": [
+2.4947,
+41.9783
+],
+"duero--agueda": [
+-6.4915,
+40.5044
+],
+"duero--aguilar": [
+-4.3315,
+42.816
+],
+"duero--aldeadavila": [
+-6.5821,
+41.2495
+],
+"duero--almendra": [
+-6.1647,
+41.216
+],
+"duero--arlanzon": [
+-3.3336,
+42.2519
+],
+"duero--barrios-de-luna": [
+-5.9045,
+42.8836
+],
+"duero--burgomillodo": [
+-3.8786,
+41.3265
+],
+"duero--camporredondo": [
+-4.721,
+42.9132
+],
+"duero--castro": [
+-6.1351,
+41.5349
+],
+"duero--castro-de-las-cogotas": [
+-4.6972,
+40.7007
+],
+"duero--cernadilla": [
+-6.545,
+42.0213
+],
+"duero--cervera": [
+-4.5429,
+42.8728
+],
+"duero--compuerto": [
+-4.7854,
+42.8755
+],
+"duero--cuerda-del-pozo": [
+-2.764,
+41.8659
+],
+"duero--linares-del-arroyo": [
+-3.5303,
+41.4986
+],
+"duero--ponton-alto": [
+-4.0283,
+40.9074
+],
+"duero--porma-juan-benet": [
+-5.2821,
+42.9528
+],
+"duero--puente-porto": [
+-6.8268,
+42.1072
+],
+"duero--rabanos": [
+-2.4733,
+41.7086
+],
+"duero--requejada": [
+-4.5029,
+42.923
+],
+"duero--riano": [
+-5.0112,
+42.9838
+],
+"duero--ricobayo": [
+-5.9504,
+41.6811
+],
+"duero--san-jose": [
+-5.2182,
+41.4245
+],
+"duero--santa-teresa": [
+-5.5835,
+40.591
+],
+"duero--saucelle": [
+-6.7463,
+41.1267
+],
+"duero--serones": [
+-4.4523,
+40.6805
+],
+"duero--uzquiza": [
+-3.345,
+42.2938
+],
+"duero--valparaiso": [
+-6.3413,
+41.9677
+],
+"duero--vencias": [
+-3.9593,
+41.4145
+],
+"duero--villagonzalo": [
+-5.4957,
+40.8732
+],
+"duero--villalcampo": [
+-5.9709,
+41.4787
+],
+"duero--villameca": [
+-6.0776,
+42.6586
+],
+"ebro--albina": [
+-2.6228,
+43.0021
+],
+"ebro--alcaniz-estanca": [
+-1.4921,
+41.4054
+],
+"ebro--alloz": [
+-1.9448,
+42.725
+],
+"ebro--barasona": [
+0.3285,
+42.1482
+],
+"ebro--baserca": [
+0.7601,
+42.5875
+],
+"ebro--bubal": [
+-0.3111,
+42.7013
+],
+"ebro--calanda": [
+-0.2126,
+40.898
+],
+"ebro--camarasa": [
+0.859,
+41.9663
+],
+"ebro--canelles": [
+0.632,
+42.0353
+],
+"ebro--canon-de-santolea": [
+-0.3,
+40.78
+],
+"ebro--caspe": [
+-0.08,
+41.2
+],
+"ebro--cavallers": [
+0.8563,
+42.5908
+],
+"ebro--cueva-foradada": [
+-0.6948,
+40.9711
+],
+"ebro--ebro": [
+-3.9871,
+43.0087
+],
+"ebro--enciso": [
+-2.2867,
+42.1305
+],
+"ebro--escales": [
+0.7506,
+42.362
+],
+"ebro--eugui": [
+-1.51,
+42.98
+],
+"ebro--fitas": [
+-0.0633,
+41.8001
+],
+"ebro--flix": [
+0.5472,
+41.233
+],
+"ebro--gonzalez-lacasa": [
+-2.6817,
+42.182
+],
+"ebro--grado": [
+0.2217,
+42.2272
+],
+"ebro--irabia": [
+-1.1474,
+42.9952
+],
+"ebro--itoiz": [
+-1.3493,
+42.8426
+],
+"ebro--lanuza": [
+-0.3218,
+42.7593
+],
+"ebro--laverne": [
+-1.0809,
+42.0821
+],
+"ebro--lechago": [
+-1.2882,
+40.9564
+],
+"ebro--llauset": [
+0.6884,
+42.5833
+],
+"ebro--loteta": [
+-1.3344,
+41.8141
+],
+"ebro--maidevera": [
+-1.7658,
+41.5837
+],
+"ebro--mansilla": [
+-2.9443,
+42.1461
+],
+"ebro--mediano": [
+0.1829,
+42.3616
+],
+"ebro--mequinenza": [
+0.0665,
+41.34
+],
+"ebro--moneva": [
+-0.8327,
+41.1712
+],
+"ebro--montearagon": [
+-0.3709,
+42.2036
+],
+"ebro--oliana": [
+1.3119,
+42.1394
+],
+"ebro--pajares": [
+-2.5941,
+42.0792
+],
+"ebro--parras": [
+-0.9214,
+40.8187
+],
+"ebro--pena": [
+0.1321,
+40.8124
+],
+"ebro--pena-2": [
+0.1321,
+40.8124
+],
+"ebro--puente-de-santolea": [
+-0.343,
+40.7471
+],
+"ebro--rialb": [
+1.2482,
+41.9996
+],
+"ebro--ribarroja": [
+0.47,
+41.25
+],
+"ebro--sallente": [
+0.9905,
+42.5035
+],
+"ebro--san-bartolome": [
+-1.1503,
+42.2179
+],
+"ebro--san-salvador": [
+0.2083,
+41.7814
+],
+"ebro--santa-ana": [
+0.5951,
+41.9297
+],
+"ebro--santa-maria-de-belsue": [
+-0.3506,
+42.3083
+],
+"ebro--santolea": [
+-0.3472,
+40.7544
+],
+"ebro--sobron": [
+-3.153,
+42.7629
+],
+"ebro--sotonera": [
+-0.6776,
+42.128
+],
+"ebro--terradets": [
+0.8883,
+42.0705
+],
+"ebro--torcas": [
+-1.0974,
+41.2841
+],
+"ebro--tranquera": [
+-1.7961,
+41.2385
+],
+"ebro--tremp-o-talarn": [
+0.9457,
+42.2111
+],
+"ebro--ullivarri": [
+-2.58,
+42.93
+],
+"ebro--urrunaga": [
+-2.6622,
+42.9959
+],
+"ebro--vadiello": [
+-0.2753,
+42.2535
+],
+"ebro--yesa": [
+-1.1081,
+42.6062
+],
+"galicia-costa--barrie-de-la-maza": [
+-8.756,
+42.8818
+],
+"galicia-costa--cecebre": [
+-8.2762,
+43.2714
+],
+"galicia-costa--eiras": [
+-8.4742,
+42.3416
+],
+"galicia-costa--eume": [
+-7.9558,
+43.3794
+],
+"galicia-costa--fervenza": [
+-8.9683,
+43.0014
+],
+"galicia-costa--forcadas": [
+-8.0729,
+43.6042
+],
+"galicia-costa--portodemouros": [
+-8.1316,
+42.8461
+],
+"galicia-costa--ribeira": [
+-7.9981,
+43.49
+],
+"guadalete-barbate--almodovar": [
+-5.6411,
+36.1546
+],
+"guadalete-barbate--barbate": [
+-5.695,
+36.3943
+],
+"guadalete-barbate--bornos": [
+-5.7174,
+36.816
+],
+"guadalete-barbate--celemin": [
+-5.751,
+36.3083
+],
+"guadalete-barbate--guadalcacin-ii": [
+-5.683,
+36.625
+],
+"guadalete-barbate--hurones": [
+-5.524,
+36.6936
+],
+"guadalete-barbate--zahara-el-gastor": [
+-5.3626,
+36.8326
+],
+"guadalquivir--agrio-aznalcollar": [
+-6.2905,
+37.5393
+],
+"guadalquivir--aguascebas": [
+-2.9483,
+38.0448
+],
+"guadalquivir--aracena": [
+-6.478,
+37.931
+],
+"guadalquivir--arenoso": [
+-4.42,
+38.063
+],
+"guadalquivir--bembezar": [
+-5.2764,
+37.9514
+],
+"guadalquivir--bermejales": [
+-3.8833,
+36.9789
+],
+"guadalquivir--bolera": [
+-2.9028,
+37.788
+],
+"guadalquivir--cala": [
+-6.1156,
+37.7292
+],
+"guadalquivir--canales": [
+-3.4574,
+37.156
+],
+"guadalquivir--colomera": [
+-3.7094,
+37.4141
+],
+"guadalquivir--cubillas": [
+-3.672,
+37.2759
+],
+"guadalquivir--fernandina": [
+-3.5471,
+38.2286
+],
+"guadalquivir--francisco-abellan": [
+-3.2776,
+37.3033
+],
+"guadalquivir--gergal": [
+-6.0477,
+37.602
+],
+"guadalquivir--giribaile": [
+-3.4272,
+38.1033
+],
+"guadalquivir--guadalen": [
+-3.4679,
+38.1994
+],
+"guadalquivir--guadalmellato": [
+-4.6884,
+38.072
+],
+"guadalquivir--guadalmena": [
+-2.8977,
+38.4158
+],
+"guadalquivir--huesna": [
+-5.688,
+37.8037
+],
+"guadalquivir--iznajar": [
+-4.2945,
+37.2679
+],
+"guadalquivir--jandula": [
+-3.9445,
+38.2884
+],
+"guadalquivir--jose-toran": [
+-5.4713,
+37.7657
+],
+"guadalquivir--martin-gonzalo": [
+-4.3311,
+38.1051
+],
+"guadalquivir--melonares": [
+-5.8922,
+37.775
+],
+"guadalquivir--minilla": [
+-6.1975,
+37.6803
+],
+"guadalquivir--negratin": [
+-2.8751,
+37.5868
+],
+"guadalquivir--pintado": [
+-5.9346,
+37.9172
+],
+"guadalquivir--portillo": [
+-2.7878,
+37.8211
+],
+"guadalquivir--puebla-de-cazalla": [
+-5.2208,
+37.117
+],
+"guadalquivir--puente-nuevo": [
+-4.9782,
+38.1388
+],
+"guadalquivir--quentar": [
+-3.4324,
+37.2106
+],
+"guadalquivir--quiebrajano": [
+-3.7145,
+37.6266
+],
+"guadalquivir--retortillo": [
+-5.369,
+37.854
+],
+"guadalquivir--rumblar": [
+-3.776,
+38.1937
+],
+"guadalquivir--san-clemente": [
+-2.6476,
+37.8684
+],
+"guadalquivir--san-rafael-de-navallana": [
+-4.646,
+37.9914
+],
+"guadalquivir--sierra-boyera": [
+-5.2706,
+38.2741
+],
+"guadalquivir--siles": [
+-2.5923,
+38.4075
+],
+"guadalquivir--torre-del-aguila": [
+-5.7283,
+37.0379
+],
+"guadalquivir--tranco-de-beas": [
+-2.774,
+38.1444
+],
+"guadalquivir--vadomojon": [
+-4.1944,
+37.6155
+],
+"guadalquivir--viboras": [
+-3.9945,
+37.6357
+],
+"guadalquivir--yeguas": [
+-4.219,
+38.0976
+],
+"guadalquivir--zufre": [
+-6.3218,
+37.8295
+],
+"guadiana--aguijon": [
+-6.9025,
+38.474
+],
+"guadiana--alange": [
+-6.2438,
+38.7177
+],
+"guadiana--alcollarin": [
+-5.7565,
+39.2631
+],
+"guadiana--andevalo": [
+-7.3104,
+37.6805
+],
+"guadiana--boqueron": [
+-6.4079,
+39.1561
+],
+"guadiana--brovales": [
+-6.6977,
+38.3563
+],
+"guadiana--cabezuela": [
+-3.2508,
+38.7112
+],
+"guadiana--canchales": [
+-6.5183,
+38.9772
+],
+"guadiana--cancho-del-fresno": [
+-5.3879,
+39.4057
+],
+"guadiana--chanza": [
+-7.4606,
+37.6269
+],
+"guadiana--cijara": [
+-4.8417,
+39.3064
+],
+"guadiana--colada": [
+-5.0022,
+38.5092
+],
+"guadiana--cubilar": [
+-5.4705,
+39.2457
+],
+"guadiana--garcia-de-sola": [
+-5.1834,
+39.1447
+],
+"guadiana--gargaligas": [
+-5.3512,
+39.1973
+],
+"guadiana--gasset": [
+-3.9554,
+39.1395
+],
+"guadiana--horno-tejero": [
+-6.4335,
+39.1694
+],
+"guadiana--montijo": [
+-6.4279,
+38.9235
+],
+"guadiana--nogales": [
+-6.7269,
+38.5562
+],
+"guadiana--orellana": [
+-5.3626,
+39.061
+],
+"guadiana--penarroya": [
+-2.9683,
+39.0315
+],
+"guadiana--piedra-aguda": [
+-7.0283,
+38.6687
+],
+"guadiana--proserpina": [
+-6.3611,
+38.9724
+],
+"guadiana--ruecas": [
+-5.4797,
+39.2819
+],
+"guadiana--serena": [
+-5.1985,
+38.8742
+],
+"guadiana--sierra-brava": [
+-5.6388,
+39.2322
+],
+"guadiana--tentudia": [
+-6.3153,
+38.0918
+],
+"guadiana--torre-de-abrahan": [
+-4.245,
+39.405
+],
+"guadiana--valuengo": [
+-6.643,
+38.3067
+],
+"guadiana--vega-del-jabalon": [
+-3.7471,
+38.772
+],
+"guadiana--vicario": [
+-3.9382,
+39.0678
+],
+"guadiana--villalba-de-los-barros": [
+-6.5057,
+38.5822
+],
+"guadiana--villar-del-rey": [
+-6.85,
+39.13
+],
+"guadiana--zujar": [
+-5.4424,
+38.9079
+],
+"jucar--alarcon": [
+-2.1366,
+39.5742
+],
+"jucar--algar": [
+-0.3802,
+39.7908
+],
+"jucar--amadorio": [
+-0.2643,
+38.5421
+],
+"jucar--arenos": [
+-0.5493,
+40.0858
+],
+"jucar--arquillo-de-san-blas": [
+-1.2049,
+40.364
+],
+"jucar--bellus": [
+-0.4626,
+38.9226
+],
+"jucar--benageber": [
+-1.122,
+39.7743
+],
+"jucar--beniarres": [
+-0.3562,
+38.8151
+],
+"jucar--buseo": [
+-0.9473,
+39.587
+],
+"jucar--contreras": [
+-1.5278,
+39.6028
+],
+"jucar--cortes-ii": [
+-0.9188,
+39.2621
+],
+"jucar--escalona": [
+-0.7082,
+39.1288
+],
+"jucar--forata": [
+-0.8915,
+39.3444
+],
+"jucar--guadalest": [
+-0.192,
+38.6795
+],
+"jucar--loriguilla": [
+-0.924,
+39.682
+],
+"jucar--maria-cristina": [
+-0.1639,
+40.0454
+],
+"jucar--muela": [
+-0.9287,
+39.2332
+],
+"jucar--naranjero": [
+-0.8846,
+39.27
+],
+"jucar--regajo": [
+-0.53,
+39.895
+],
+"jucar--sichar": [
+-0.251,
+40.0155
+],
+"jucar--toba": [
+-1.9003,
+40.2037
+],
+"jucar--tous-la-ribera": [
+-0.7087,
+39.1912
+],
+"jucar--ulldecona": [
+0.2238,
+40.6805
+],
+"mediterranea-andaluza--beninar": [
+-3.0276,
+36.8881
+],
+"mediterranea-andaluza--beznar": [
+-3.5558,
+36.9222
+],
+"mediterranea-andaluza--casasola": [
+-4.4965,
+36.8141
+],
+"mediterranea-andaluza--charco-redondo": [
+-5.558,
+36.2486
+],
+"mediterranea-andaluza--concepcion": [
+-4.9624,
+36.5576
+],
+"mediterranea-andaluza--conde-guadalhorce": [
+-4.8,
+36.92
+],
+"mediterranea-andaluza--cuevas-de-almanzora": [
+-1.88,
+37.31
+],
+"mediterranea-andaluza--guadalhorce-guadalteba": [
+-4.8133,
+36.9723
+],
+"mediterranea-andaluza--guadarranque": [
+-5.4735,
+36.3217
+],
+"mediterranea-andaluza--limonero": [
+-4.4334,
+36.7663
+],
+"mediterranea-andaluza--rules": [
+-3.4765,
+36.8746
+],
+"mediterranea-andaluza--vinuela": [
+-4.1747,
+36.8835
+],
+"mino-sil--albarellos": [
+-8.2132,
+42.391
+],
+"mino-sil--bao": [
+-7.085,
+42.168
+],
+"mino-sil--barcena": [
+-6.5335,
+42.6249
+],
+"mino-sil--belesar": [
+-7.646,
+42.7515
+],
+"mino-sil--campanana": [
+-6.7612,
+42.5032
+],
+"mino-sil--castrelo": [
+-9.0715,
+42.9578
+],
+"mino-sil--cenza": [
+-7.263,
+42.2028
+],
+"mino-sil--chandrexa": [
+-7.3,
+42.22
+],
+"mino-sil--conchas": [
+-7.9908,
+41.9687
+],
+"mino-sil--frieira": [
+-8.1611,
+42.2189
+],
+"mino-sil--guistolas": [
+-7.3166,
+42.3383
+],
+"mino-sil--matalavilla": [
+-6.4271,
+42.8357
+],
+"mino-sil--montefurado": [
+-7.2259,
+42.359
+],
+"mino-sil--peares": [
+-7.7048,
+42.5377
+],
+"mino-sil--penarrubia": [
+-6.8229,
+42.4796
+],
+"mino-sil--pias-san-agustin": [
+-6.9892,
+42.1136
+],
+"mino-sil--portas": [
+-7.2652,
+42.0969
+],
+"mino-sil--prada": [
+-7.0327,
+42.2758
+],
+"mino-sil--rozas": [
+-6.3385,
+42.9192
+],
+"mino-sil--salas": [
+-7.9121,
+41.9199
+],
+"mino-sil--san-estevo": [
+-7.2274,
+43.3602
+],
+"mino-sil--san-martino": [
+-7.7734,
+43.6131
+],
+"mino-sil--san-pedro": [
+-7.7143,
+42.4527
+],
+"mino-sil--san-sebastian": [
+-6.9268,
+42.1521
+],
+"mino-sil--sequeiros": [
+-7.2336,
+42.4307
+],
+"mino-sil--velle": [
+-7.8508,
+42.3575
+],
+"mino-sil--vilasouto": [
+-7.4114,
+42.6654
+],
+"segura--alfonso-xiii": [
+-1.6059,
+38.2146
+],
+"segura--anchuricas": [
+-2.545,
+38.1955
+],
+"segura--argos": [
+-1.7379,
+38.164
+],
+"segura--camarillas": [
+-1.6381,
+38.3612
+],
+"segura--cenajo": [
+-1.8589,
+38.3878
+],
+"segura--cierva": [
+-1.494,
+38.0645
+],
+"segura--crevillente": [
+-0.7943,
+38.2611
+],
+"segura--fuensanta": [
+-2.2536,
+38.3768
+],
+"segura--pedrera": [
+-0.8623,
+38.011
+],
+"segura--puentes": [
+-1.8403,
+37.7445
+],
+"segura--santomera": [
+-1.0903,
+38.1062
+],
+"segura--taibilla": [
+-2.258,
+38.185
+],
+"segura--talave": [
+-1.8925,
+38.5102
+],
+"segura--valdeinfierno": [
+-1.9722,
+37.8104
+],
+"tajo--acena": [
+-4.221,
+40.6225
+],
+"tajo--alcantara": [
+-6.4373,
+39.7614
+],
+"tajo--alcorlo": [
+-3.032,
+41.0368
+],
+"tajo--almoguera": [
+-2.9231,
+40.3055
+],
+"tajo--atance": [
+-2.7743,
+41.0981
+],
+"tajo--atazar": [
+-3.5179,
+40.9186
+],
+"tajo--azutan": [
+-5.0047,
+39.8247
+],
+"tajo--banos": [
+-5.8857,
+40.2955
+],
+"tajo--belena": [
+-3.2023,
+40.9553
+],
+"tajo--bolarque": [
+-2.7962,
+40.4066
+],
+"tajo--borbollon": [
+-6.5542,
+40.1412
+],
+"tajo--buendia": [
+-2.6926,
+40.3804
+],
+"tajo--burguillo-puente-nuevo": [
+-4.5992,
+40.4343
+],
+"tajo--caceres-guadiloba": [
+-6.2808,
+39.484
+],
+"tajo--castrejon": [
+-4.2692,
+39.8504
+],
+"tajo--castro": [
+-3.7559,
+39.7975
+],
+"tajo--cazalegas": [
+-4.681,
+40.0258
+],
+"tajo--cedillo": [
+-7.2132,
+39.6783
+],
+"tajo--entrepenas": [
+-2.7051,
+40.5713
+],
+"tajo--finisterre": [
+-3.6849,
+39.6286
+],
+"tajo--gabriel-y-galan": [
+-6.1451,
+40.311
+],
+"tajo--guajaraz": [
+-4.0879,
+39.7832
+],
+"tajo--guijo-de-granadilla": [
+-6.137,
+40.2005
+],
+"tajo--jarosa": [
+-4.1235,
+40.6675
+],
+"tajo--jerte-plasencia": [
+-6.0027,
+40.0801
+],
+"tajo--navacerrada": [
+-4.008,
+40.7188
+],
+"tajo--navalcan": [
+-5.1042,
+40.036
+],
+"tajo--navamuno": [
+-5.7821,
+40.3424
+],
+"tajo--palmaces": [
+-2.9196,
+41.0634
+],
+"tajo--pardo": [
+-3.7913,
+40.5717
+],
+"tajo--picadas": [
+-4.2801,
+40.353
+],
+"tajo--pinilla": [
+-3.797,
+40.9367
+],
+"tajo--portaje": [
+-6.5224,
+39.8766
+],
+"tajo--portina": [
+-4.8409,
+40.0024
+],
+"tajo--puentes-viejas": [
+-3.6095,
+41.0074
+],
+"tajo--riosequillo": [
+-3.6498,
+40.9844
+],
+"tajo--rivera-de-gata": [
+-6.6297,
+40.1486
+],
+"tajo--rosarito": [
+-5.2722,
+40.0995
+],
+"tajo--san-juan": [
+-4.3785,
+40.3943
+],
+"tajo--santillana": [
+-3.8345,
+40.7238
+],
+"tajo--tajera": [
+-2.5974,
+40.8534
+],
+"tajo--torcon": [
+-4.366,
+39.6177
+],
+"tajo--torrejon-tajo-tietar": [
+-5.8005,
+39.7963
+],
+"tajo--vado": [
+-3.3014,
+41.0204
+],
+"tajo--valdecanas": [
+-5.4342,
+39.8226
+],
+"tajo--valdeobispo": [
+-6.196,
+40.1395
+],
+"tajo--valmayor": [
+-4.0625,
+40.5551
+],
+"tajo--vellon-el-pedrezuela": [
+-3.6482,
+40.7677
+],
+"tajo--villar": [
+-3.5619,
+40.9701
+],
+"tinto-odiel--corumbel-bajo": [
+-6.5569,
+37.4422
+],
+"tinto-odiel--jarrama": [
+-6.5019,
+37.6728
+],
+"tinto-odiel--machos": [
+-7.2219,
+37.3284
+],
+"tinto-odiel--olivargas": [
+-6.8134,
+37.7386
+],
+"tinto-odiel--piedras": [
+-7.2618,
+37.3887
+],
+"tinto-odiel--sancho": [
+-7.0298,
+37.4724
+]
+}

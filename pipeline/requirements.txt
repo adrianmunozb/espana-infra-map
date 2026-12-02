@@ -4,3 +4,4 @@ requests
 pillow
 shapely>=2
 pypdf
+access-parser

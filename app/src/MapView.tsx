@@ -10,6 +10,7 @@ import { fmt, rampColor } from './charts';
 import { STATUS, trainPos, type Train } from './trains';
 import { es } from './dgt';
 import { EFFIS_ATTR, effisTiles } from './fires';
+import { WATER_INTERACTIVE, WaterMapLayers, waterTip, type WaterMapProps } from './Agua';
 
 // ---------------------------------------------------------------------------
 // Estado de capas
@@ -84,6 +85,7 @@ interface Props {
   choropleth: Choropleth | null; layers: InfraLayers; trains: Train[];
   incidents: { points: FeatureCollection; lines: FeatureCollection } | null;
   forest: ForestView;
+  water?: WaterMapProps | null; // sección Agua (Agua.tsx)
   selected: string | null; onSelect: (c: string | null) => void; onOpenMarMenor: () => void;
 }
 
@@ -185,6 +187,8 @@ function Content({ p, inset }: { p: Props; inset?: boolean }) {
         <Layer id={id('effis-burnt')} type="raster" layout={vis(!!p.forest.burnt)} paint={{ 'raster-opacity': 0.9 }} />
       </Source>
 
+      {p.water && <WaterMapLayers w={p.water} id={id} />}
+
       {/* Máscara: todo lo que no es España queda en penumbra */}
       <Source id="mask" type="geojson" data={p.mask}>
         <Layer id={id('mask')} type="fill" paint={{ 'fill-color': '#070d1a', 'fill-opacity': 0.78 }} />
@@ -282,14 +286,25 @@ export function MapView(p: Props) {
     setTrainTip(t ? { x, y, html: <><span>{t.kind === 'LD' ? 'Larga/Media distancia · AV' : `Cercanías · línea ${t.line}`}</span><b>Tren {t.label}</b><em>{STATUS[t.status] ?? t.status}</em></> } : null);
   }, []);
 
-  const interactive = [...(p.forest.fires ? ['fires'] : []), ...(p.incidents && p.layers.traffic ? ['inc'] : []), 'ccaa-fill', 'ap', 'ports', 'plants', 'substations', 'power-lines', ...(p.layers.transit ? ['transit'] : [])];
+  // Encuadre pedido por la sección Agua (embalse o cuenca seleccionados)
+  const focus = p.water?.focus;
+  useEffect(() => {
+    const m = ref.current;
+    if (!m || !focus) return;
+    if ('center' in focus) m.flyTo({ center: focus.center, zoom: Math.max(m.getZoom(), focus.zoom), duration: 1200 });
+    else m.fitBounds([[focus.bounds[0], focus.bounds[1]], [focus.bounds[2], focus.bounds[3]]], { padding: 60, maxZoom: 9, duration: 1200 });
+  }, [focus]);
+
+  const interactive = [...(p.water ? WATER_INTERACTIVE : []), ...(p.forest.fires ? ['fires'] : []), ...(p.incidents && p.layers.traffic ? ['inc'] : []), 'ccaa-fill', 'ap', 'ports', 'plants', 'substations', 'power-lines', ...(p.layers.transit ? ['transit'] : [])];
   type Evt = { features?: { layer: { id: string }; properties: Record<string, unknown> }[]; point: { x: number; y: number } };
   const onMove = (e: Evt) => {
     const fs = e.features ?? [];
     const f = fs[0];
     if (!f) { setHover(null); setTip(null); return; }
     const lid = f.layer.id, pr = f.properties;
-    if (lid === 'fires') {
+    const wt = p.water ? waterTip(lid, pr) : null;
+    if (wt) setTip({ x: e.point.x, y: e.point.y, html: wt });
+    else if (lid === 'fires') {
       const t = new Date(Number(pr.t));
       setTip({ x: e.point.x, y: e.point.y, html: <><span>Foco activo · {String(pr.sensor)}</span><b>{fmt(Number(pr.frp), 1)} MW de potencia radiativa</b>
         <em>{t.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} ({Number(pr.age) < 1 ? 'hace menos de 1 h' : `hace ${fmt(Number(pr.age), 0)} h`}) · {pr.night ? 'pasada nocturna' : 'pasada diurna'} · confianza {String(pr.conf)}</em></> });
@@ -310,7 +325,11 @@ export function MapView(p: Props) {
       <MapGL ref={ref} initialViewState={{ longitude: -3.6, latitude: 39.9, zoom: 5.15 }} mapStyle={STYLE}
         style={{ position: 'absolute', inset: 0 }} interactiveLayerIds={interactive} onMouseMove={onMove}
         onMouseLeave={() => { setHover(null); setTip(null); }} attributionControl={{ compact: true }}
-        onClick={(e) => { const f = e.features?.find((x) => x.layer.id === 'ccaa-fill'); p.onSelect(f ? String(f.properties.code) : null); }}
+        onClick={(e) => {
+          const w = p.water && e.features?.find((x) => x.layer.id === 'emb');
+          if (w) { p.water!.onPick(String(w.properties.id)); return; }
+          const f = e.features?.find((x) => x.layer.id === 'ccaa-fill'); p.onSelect(f ? String(f.properties.code) : null);
+        }}
         maxBounds={[-24, 24, 14, 48]} minZoom={4} maxZoom={18}
         onError={(e) => console.error('[map]', e.error?.message ?? e)}
         onLoad={(e) => { if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = e.target; }}>

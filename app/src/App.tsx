@@ -6,12 +6,13 @@ import { MarMenor } from './MarMenor';
 import { MenuSection, Toggle } from './ui';
 import { ForestLegend, ForestMenu, ForestPanel, FOREST_DEFAULT, type ForestState } from './Forest';
 import { firesGeo, useFirms } from './fires';
+import { AguaLegend, AguaMenu, AguaPanel, WATER_DEFAULT, embalsesGeo, focusFor, loadEmbalses, type ColorBy, type EmbalsesData, type WaterLayers, type WaterMapProps } from './Agua';
 import { LineChart, RAMP, Sparkline, fmt } from './charts';
 import { POLL_MS, useRenfeLive } from './trains';
 import { DGT_POLL_MS, INC_CATS, incidentsGeo, useDgt, type IncCat } from './dgt';
 
 type Loaded = Awaited<ReturnType<typeof loadAll>>;
-type Section = 'economia' | 'infra' | 'energia' | 'bosques' | 'mar-menor';
+type Section = 'economia' | 'infra' | 'energia' | 'bosques' | 'agua' | 'mar-menor';
 
 const MOB_COLORS: Record<string, string> = {
   'Alta velocidad': '#ff6fa3', 'Tren larga distancia': '#ffb454', 'Tren media distancia': '#ffd98a',
@@ -44,7 +45,7 @@ function rangeOf(vals: Record<string, number>): [number, number] {
 function useSection(): [Section, (s: Section) => void] {
   const read = () => {
     const h = location.hash.slice(1);
-    return (['economia', 'infra', 'energia', 'bosques', 'mar-menor'].includes(h) ? h : 'infra') as Section;
+    return (['economia', 'infra', 'energia', 'bosques', 'agua', 'mar-menor'].includes(h) ? h : 'infra') as Section;
   };
   const [s, setS] = useState<Section>(read);
   useEffect(() => {
@@ -74,8 +75,21 @@ export default function App() {
     if (section === 'economia') return { ...ALL_OFF, places: false };
     if (section === 'energia') return { ...ALL_OFF, powerLines: true, substations: true, plants: true };
     if (section === 'bosques') return { ...ALL_OFF, places: layers.places };
+    if (section === 'agua') return { ...ALL_OFF, places: layers.places };
     return layers;
   }, [section, layers]);
+  // Agua: embalses (MITECO) se cargan aparte para no frenar el arranque
+  const [emb, setEmb] = useState<EmbalsesData | null>(null);
+  useEffect(() => { if (section === 'agua' && !emb) loadEmbalses().then(setEmb); }, [section, emb]);
+  const [wLayers, setWLayers] = useState<WaterLayers>(WATER_DEFAULT);
+  const [colorBy, setColorBy] = useState<ColorBy>('pct');
+  const [cuenca, setCuenca] = useState<string | null>(null);
+  const [embSel, setEmbSel] = useState<string | null>(null);
+  const embPoints = useMemo(() => emb ? embalsesGeo(emb, colorBy, cuenca) : null, [emb, colorBy, cuenca]);
+  const waterFocus = useMemo(() => focusFor(emb, embSel, cuenca), [emb, embSel, cuenca]);
+  const waterView = useMemo<WaterMapProps | null>(() => section !== 'agua' || !embPoints ? null : {
+    layers: wLayers, points: embPoints, selected: embSel, focus: waterFocus, onPick: (id) => setEmbSel((s) => (s === id ? null : id)),
+  }, [section, wLayers, embPoints, embSel, waterFocus]);
   const live = useRenfeLive(section === 'infra' && (layers.liveC || layers.liveLD));
   const dgt = useDgt(section === 'infra' && layers.traffic);
   const [incOn, setIncOn] = useState<Record<IncCat, boolean>>({ retencion: true, accidente: true, corte: true, meteo: true, obstaculo: true, obras: true, otros: false });
@@ -124,7 +138,7 @@ export default function App() {
           <div><b>España en Red</b><span>Infraestructuras, energía y economía</span></div>
         </div>
         <nav className="sections">
-          {([['infra', 'Infraestructuras'], ['energia', 'Energía'], ['economia', 'Economía'], ['bosques', 'Bosques e incendios']] as [Section, string][]).map(([s, l]) => (
+          {([['infra', 'Infraestructuras'], ['energia', 'Energía'], ['economia', 'Economía'], ['bosques', 'Bosques e incendios'], ['agua', 'Agua']] as [Section, string][]).map(([s, l]) => (
             <button key={s} className={`tab ${section === s ? 'on' : ''}`} onClick={() => { setSel(null); setSection(s); }}>{l}</button>
           ))}
           <button className="tab mm-tab" onClick={() => setSection('mar-menor')}><span className="dot" />Mar Menor</button>
@@ -134,6 +148,7 @@ export default function App() {
             {PRESETS.map((p) => (
               <button key={p.id} className={preset === p.id ? 'on' : ''} onClick={() => applyPreset(p.id)}><span>{p.icon}</span>{p.label}</button>
             ))}
+            <button onClick={() => setSection('agua')}><span>💧</span>Ríos y embalses</button>
           </div>
         )}
       </header>
@@ -143,11 +158,12 @@ export default function App() {
         {section === 'economia' && <EconMenu inds={data.ine.indicators.filter((i) => i.group !== 'infraestructura')} indId={indId} setIndId={setIndId} />}
         {section === 'energia' && <EnergyMenu color={energyColor} setColor={setEnergyColor} hasRee={!!data.ree} />}
         {section === 'bosques' && <ForestMenu st={forest} set={setForest} firms={firms} nFires={fireFc.features.length} />}
+        {section === 'agua' && <AguaMenu layers={wLayers} setLayers={setWLayers} colorBy={colorBy} setColorBy={setColorBy} cuenca={cuenca} setCuenca={(c) => { setEmbSel(null); setCuenca(c); }} data={emb} />}
       </aside>
 
       <main className="center">
         <MapView ccaaGeo={data.ccaaGeo} hsr={data.hsr} mask={data.mask} choropleth={choropleth} layers={effLayers}
-          trains={live.trains} incidents={incGeo} forest={forestView} selected={sel} onSelect={setSel} onOpenMarMenor={() => setSection('mar-menor')} />
+          trains={live.trains} incidents={incGeo} forest={forestView} water={waterView} selected={sel} onSelect={setSel} onOpenMarMenor={() => setSection('mar-menor')} />
         {choropleth && (
           <div className="legend">
             <div className="legend-title">{section === 'economia' ? econInd?.label : section === 'infra' ? infraInd?.label : energyColor === 'renov' ? `Generación renovable ${data.ree?.year}` : `Generación eléctrica ${data.ree?.year}`} <span>({choropleth.unit})</span></div>
@@ -159,6 +175,7 @@ export default function App() {
         {section === 'infra' && layers.powerLines && <PowerLegend />}
         {section === 'energia' && <PowerLegend />}
         {section === 'bosques' && <ForestLegend st={forest} />}
+        {section === 'agua' && wLayers.embalses && <AguaLegend colorBy={colorBy} />}
       </main>
 
       <aside className="panel">
@@ -168,6 +185,7 @@ export default function App() {
         {section === 'infra' && <InfraPanel data={data} layers={layers} live={live} dgt={dgt} incOn={incOn} names={names} mobSel={mobSel} setMobSel={setMobSel} onSel={setSel} sel={sel} />}
         {section === 'energia' && <EnergyPanel data={data} names={names} sel={sel} onSel={setSel} />}
         {section === 'bosques' && <ForestPanel st={forest} firms={firms} fires={fireFc} ccaaGeo={data.ccaaGeo} names={names} />}
+        {section === 'agua' && <AguaPanel data={emb} cuenca={cuenca} setCuenca={(c) => { setEmbSel(null); setCuenca(c); }} selected={embSel} setSelected={setEmbSel} />}
         <button className="mm-cta" onClick={() => setSection('mar-menor')}>
           <span className="eyebrow">Especial</span><b>Mar Menor</b>
           <span>Calidad del agua por satélite, zona a zona, y cámaras en directo →</span>
