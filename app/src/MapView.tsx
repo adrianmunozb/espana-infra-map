@@ -266,16 +266,16 @@ function Content({ p, inset, coverageParked }: { p: Props; inset?: boolean; cove
       </Source>
 
       {/* Red eléctrica (OpenInfraMap) */}
-      <Layer id={id('power-lines')} type="line" source="oim" source-layer="power_line" layout={{ ...vis(L.powerLines), 'line-cap': 'round' }}
+      <Layer id={id('power-lines')} type="line" source="oim" source-layer="power_line" layout={{ ...vis(L.powerLines && !p.transport), 'line-cap': 'round' }}
         filter={['!', ['to-boolean', ['get', 'construction']]]}
         paint={{
           'line-color': ['step', kv, VOLTAGE_STOPS[0][1], 66, VOLTAGE_STOPS[1][1], 132, VOLTAGE_STOPS[2][1], 220, VOLTAGE_STOPS[3][1], 380, VOLTAGE_STOPS[4][1]],
           'line-width': ['interpolate', ['linear'], ['zoom'], 4, ['step', kv, 0.3, 132, 0.6, 220, 0.9, 380, 1.4], 10, ['step', kv, 0.8, 132, 1.4, 220, 2, 380, 3]],
           'line-opacity': 0.9,
         }} />
-      <Layer id={id('substations')} type="circle" source="oim" source-layer="power_substation_point" layout={vis(L.substations)}
+      <Layer id={id('substations')} type="circle" source="oim" source-layer="power_substation_point" layout={vis(L.substations && !p.transport)}
         paint={{ 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['step', kv, 1, 220, 2, 380, 2.8], 10, 5], 'circle-color': '#0c1424', 'circle-stroke-color': ['step', kv, '#4cc9f0', 220, '#f72585', 380, '#ffbe0b'], 'circle-stroke-width': 1.3 }} />
-      <Layer id={id('plants')} type="circle" source="oim" source-layer="power_plant_point" layout={vis(L.plants)}
+      <Layer id={id('plants')} type="circle" source="oim" source-layer="power_plant_point" layout={vis(L.plants && !p.transport)}
         paint={{
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, ['max', 1.5, ['*', 0.09, ['sqrt', ['to-number', ['get', 'output'], 1]]]], 10, ['max', 4, ['*', 0.35, ['sqrt', ['to-number', ['get', 'output'], 1]]]]],
           'circle-color': ['match', ['get', 'source'], ...Object.entries(PLANT_COLORS).flat(), '#cccccc'] as unknown as ExpressionSpecification,
@@ -454,13 +454,13 @@ export function MapView(p: Props) {
   const routeLayers = p.transport ? [
     ...ROAD_CLASSES.filter(({ key }) => p.layers[key]).map(({ key }) => 'road-' + key),
     ...(p.layers.railNet ? ['rail-net'] : []), ...(p.layers.hsr ? ['hsr'] : []),
-    ...(p.layers.transit ? ['transit'] : []), ...(p.layers.powerLines ? ['power-lines'] : []),
+    ...(p.layers.transit ? ['transit'] : []),
     ...(p.incidents && p.layers.traffic ? ['inc-line'] : []),
     ...(p.layers.freight ? ['freight-corridors'] : []),
   ] : [];
   const assetLayers = [
     ...(p.layers.airports ? ['ap', 'ap-label'] : []), ...(p.layers.ports ? ['ports', 'ports-label'] : []),
-    ...(p.layers.plants ? ['plants'] : []), ...(p.layers.substations ? ['substations'] : []),
+    ...(!p.transport && p.layers.plants ? ['plants'] : []), ...(!p.transport && p.layers.substations ? ['substations'] : []),
     ...(p.layers.transit ? ['transit-label'] : []), ...(p.incidents && p.layers.traffic ? ['inc'] : []),
   ];
   const regionalLayers = [...assetLayers, ...routeLayers, ...(p.transport && p.layers.places ? ['places'] : []), 'ccaa-fill'];

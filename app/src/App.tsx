@@ -43,8 +43,7 @@ const PRESETS: { id: string; label: string; layers: Partial<InfraLayers> }[] = [
   { id: 'carreteras', label: 'Solo carreteras', layers: { traffic: true, motorway: true, trunk: true, primary: true, secondary: true, tertiary: true, minor: true, track: true } },
   { id: 'aire-mar', label: 'Aeropuertos y puertos', layers: { airports: true, ports: true } },
   { id: 'mercancias', label: 'Logística y mercancías', layers: { freight: true, railNet: true, motorway: true } },
-  { id: 'electrica', label: 'Red eléctrica', layers: { powerLines: true, substations: true, plants: true } },
-  { id: 'todo', label: 'Todo junto', layers: { hsr: true, railNet: true, motorway: true, trunk: true, primary: true, airports: true, ports: true, freight: true, powerLines: true, liveLD: true } },
+  { id: 'todo', label: 'Todo junto', layers: { hsr: true, railNet: true, motorway: true, trunk: true, primary: true, airports: true, ports: true, freight: true, liveLD: true } },
 ];
 
 function latest(series: Record<string, Point[]>) {
@@ -111,6 +110,7 @@ export default function App() {
     if (section === 'energia') return { ...ALL_OFF, powerLines: true, substations: true, plants: true };
     if (section === 'bosques') return { ...ALL_OFF, places: layers.places };
     if (section === 'agua' || section === 'conectividad') return { ...ALL_OFF, places: layers.places };
+    if (section === 'transportes') return { ...layers, powerLines: false, substations: false, plants: false };
     return layers;
   }, [section, layers]);
   // Agua: embalses (MITECO) se cargan aparte para no frenar el arranque
@@ -261,7 +261,6 @@ export default function App() {
               )}
             {coverageMap && <CoverageLegend metric={coverageMetric} />}
             {hasInfraLegend && <InfraLegend layers={layers} incOn={incOn} />}
-            {section === 'transportes' && <PowerLegend layers={layers} />}
             {section === 'energia' && <PowerLegend layers={effLayers} />}
             {hasForestLegend && <ForestLegend st={forest} />}
             {hasWaterLegend && <AguaLegend colorBy={colorBy} layers={wLayers} />}
@@ -330,11 +329,6 @@ function InfraMenu({ layers: L, toggle, infraColor, setInfraColor, inds, live, d
       <MenuSection title="Aeropuertos y puertos">
         <Toggle on={L.airports} onClick={() => toggle('airports')} color="#8f7bff" label="Aeropuertos de Aena" />
         <Toggle on={L.ports} onClick={() => toggle('ports')} color="#2b7de9" label="Puertos del Estado" />
-      </MenuSection>
-      <MenuSection title="Red eléctrica" defaultOpen={false}>
-        <Toggle on={L.powerLines} onClick={() => toggle('powerLines')} color="#f72585" label="Líneas de alta tensión" />
-        <Toggle on={L.substations} onClick={() => toggle('substations')} color="#ffbe0b" label="Subestaciones" />
-        <Toggle on={L.plants} onClick={() => toggle('plants')} color="#ffb703" label="Centrales de generación" />
       </MenuSection>
       <MenuSection title="Comparar comunidades" defaultOpen={false}>
         <button className={`ind ${infraColor === 'none' ? 'on' : ''}`} aria-pressed={infraColor === 'none'} onClick={() => setInfraColor('none')}>Sin colorear</button>
@@ -534,14 +528,6 @@ function InfraPanel({ data, layers: L, live, dgt, incOn, names, mobSel, setMobSe
             <div className="line-chips">{lines.map(([l, n]) => <span key={l}><b>{l}</b>{n}</span>)}</div>
           </>}
           <p className="src">Posiciones GTFS-RT de <a href="https://data.renfe.com/" target="_blank" rel="noreferrer">Renfe (datos abiertos)</a>, refresco cada {POLL_MS / 1000} s; el movimiento entre lecturas se interpola.</p>
-        </section>
-      )}
-      {(L.powerLines || L.plants || L.substations) && (
-        <section className="card">
-          <div className="card-head"><h2>Red eléctrica</h2><span className="unit">{data.ree?.year ?? ''}</span></div>
-          <p className="muted">Líneas de transporte (220 y 400 kV de Red Eléctrica) y distribución, subestaciones y centrales según OpenStreetMap. Pasa el ratón por una central para ver su potencia.</p>
-          {data.ree && <div className="kpi">Generación en España: <b>{fmt(data.ree.generation.ES?.at(-1)?.[1], 0, 'GWh')}</b> · renovable <b>{fmt(data.ree.renewableShare.ES?.at(-1)?.[1], 1, '%')}</b></div>}
-          <a className="mm-mini" href="#energia">Ir a Energía</a>
         </section>
       )}
       {rail && <RankingCard ind={ind('hsr_dens')} names={names} onSel={onSel} title="Densidad de alta velocidad" />}
