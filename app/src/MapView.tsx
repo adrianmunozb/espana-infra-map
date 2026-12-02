@@ -9,6 +9,7 @@ import { AIRPORTS, PORTS } from './data';
 import { fmt, rampColor } from './charts';
 import { STATUS, trainPos, type Train } from './trains';
 import { es } from './dgt';
+import { EFFIS_ATTR, effisTiles } from './fires';
 
 // ---------------------------------------------------------------------------
 // Estado de capas
@@ -66,12 +67,23 @@ const LABELS: Record<string, [number, number]> = {
   '13': [-3.7, 40.45], '14': [-1.5, 38.0], '15': [-1.65, 42.68], '16': [-2.6, 43.06], '17': [-2.5, 42.3], '18': [-5.32, 35.89], '19': [-2.94, 35.29],
 };
 
+// Sección Bosques e incendios: capas WMS de EFFIS y focos FIRMS
+export interface ForestView {
+  fuel: boolean;
+  fwi: string | null;     // fecha AAAA-MM-DD del índice de peligro, o null si está apagado
+  burnt: string | null;   // 'season' (temporada actual) o un año 2016…2025
+  fires: FeatureCollection | null;
+}
+export const FOREST_OFF: ForestView = { fuel: false, fwi: null, burnt: null, fires: null };
+const EMPTY_FC: FeatureCollection = { type: 'FeatureCollection', features: [] };
+
 export interface Choropleth { values: Record<string, number>; range: [number, number]; decimals: number; unit: string; names: Record<string, string> }
 
 interface Props {
   ccaaGeo: FeatureCollection; hsr: FeatureCollection; mask: FeatureCollection;
   choropleth: Choropleth | null; layers: InfraLayers; trains: Train[];
   incidents: { points: FeatureCollection; lines: FeatureCollection } | null;
+  forest: ForestView;
   selected: string | null; onSelect: (c: string | null) => void; onOpenMarMenor: () => void;
 }
 
@@ -161,6 +173,18 @@ function Content({ p, inset }: { p: Props; inset?: boolean }) {
           'circle-opacity': 0.85, 'circle-stroke-color': '#0c1424', 'circle-stroke-width': 0.6,
         }} />
 
+      {/* Bosques e incendios (EFFIS). Siempre montadas para conservar el orden de capas;
+          MapLibre no pide teselas de una fuente cuyas capas están ocultas. */}
+      <Source id="effis-fuel" type="raster" tiles={effisTiles('fuel_map')} tileSize={256} attribution={EFFIS_ATTR}>
+        <Layer id={id('effis-fuel')} type="raster" layout={vis(p.forest.fuel)} paint={{ 'raster-opacity': 0.8 }} />
+      </Source>
+      <Source id="effis-fwi" type="raster" tiles={effisTiles('mf010.fwi', p.forest.fwi ?? undefined)} tileSize={256} attribution={EFFIS_ATTR}>
+        <Layer id={id('effis-fwi')} type="raster" layout={vis(!!p.forest.fwi)} paint={{ 'raster-opacity': p.forest.fuel ? 0.55 : 0.72, 'raster-resampling': 'nearest' }} />
+      </Source>
+      <Source id="effis-burnt" type="raster" tiles={effisTiles(p.forest.burnt === 'season' || !p.forest.burnt ? 'modis.ba.season' : `modis.ba.${p.forest.burnt}`)} tileSize={256} attribution={EFFIS_ATTR}>
+        <Layer id={id('effis-burnt')} type="raster" layout={vis(!!p.forest.burnt)} paint={{ 'raster-opacity': 0.9 }} />
+      </Source>
+
       {/* Máscara: todo lo que no es España queda en penumbra */}
       <Source id="mask" type="geojson" data={p.mask}>
         <Layer id={id('mask')} type="fill" paint={{ 'fill-color': '#070d1a', 'fill-opacity': 0.78 }} />
@@ -168,6 +192,17 @@ function Content({ p, inset }: { p: Props; inset?: boolean }) {
       <Source id="ccaa-lines" type="geojson" data={p.ccaaGeo}>
         <Layer id={id('ccaa-line')} type="line" paint={{ 'line-color': p.choropleth ? 'rgba(255,255,255,0.3)' : 'rgba(160,180,220,0.35)', 'line-width': 0.8, 'line-dasharray': p.choropleth ? [1] : [3, 2] }} />
         <Layer id={id('ccaa-sel')} type="line" filter={['==', ['get', 'code'], sel]} paint={{ 'line-color': '#ffffff', 'line-width': 2.2 }} />
+      </Source>
+
+      {/* Focos activos por satélite (NASA FIRMS): tamaño = potencia radiativa (FRP), color = antigüedad */}
+      <Source id="fires" type="geojson" data={p.forest.fires ?? EMPTY_FC} attribution='<a href="https://firms.modaps.eosdis.nasa.gov/">NASA FIRMS</a>'>
+        <Layer id={id('fires-glow')} type="circle" layout={vis(!!p.forest.fires)}
+          paint={{ 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['+', 5, ['*', 1.6, ['sqrt', ['get', 'frp']]]], 11, ['+', 12, ['*', 3, ['sqrt', ['get', 'frp']]]]],
+            'circle-color': ['get', 'color'], 'circle-opacity': ['interpolate', ['linear'], ['get', 'age'], 0, 0.35, 24, 0.12, 120, 0.05], 'circle-blur': 0.8 }} />
+        <Layer id={id('fires')} type="circle" layout={vis(!!p.forest.fires)}
+          paint={{ 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, ['+', 1.8, ['*', 0.45, ['sqrt', ['get', 'frp']]]], 11, ['+', 4, ['*', 1.1, ['sqrt', ['get', 'frp']]]]],
+            'circle-color': ['get', 'color'], 'circle-stroke-color': '#1a0505', 'circle-stroke-width': 0.6,
+            'circle-opacity': ['match', ['get', 'conf'], 'baja', 0.5, 0.95] }} />
       </Source>
 
       {p.incidents && L.traffic && (
@@ -247,14 +282,18 @@ export function MapView(p: Props) {
     setTrainTip(t ? { x, y, html: <><span>{t.kind === 'LD' ? 'Larga/Media distancia · AV' : `Cercanías · línea ${t.line}`}</span><b>Tren {t.label}</b><em>{STATUS[t.status] ?? t.status}</em></> } : null);
   }, []);
 
-  const interactive = [...(p.incidents && p.layers.traffic ? ['inc'] : []), 'ccaa-fill', 'ap', 'ports', 'plants', 'substations', 'power-lines', ...(p.layers.transit ? ['transit'] : [])];
+  const interactive = [...(p.forest.fires ? ['fires'] : []), ...(p.incidents && p.layers.traffic ? ['inc'] : []), 'ccaa-fill', 'ap', 'ports', 'plants', 'substations', 'power-lines', ...(p.layers.transit ? ['transit'] : [])];
   type Evt = { features?: { layer: { id: string }; properties: Record<string, unknown> }[]; point: { x: number; y: number } };
   const onMove = (e: Evt) => {
     const fs = e.features ?? [];
     const f = fs[0];
     if (!f) { setHover(null); setTip(null); return; }
     const lid = f.layer.id, pr = f.properties;
-    if (lid === 'inc') setTip({ x: e.point.x, y: e.point.y, html: <><span>DGT · {String(pr.road || 'Vía')}{pr.km ? ` · km ${String(pr.km)}` : ''}</span><b>{String(pr.what)}</b><em>{String(pr.place)}{pr.severity ? ` · gravedad ${es(String(pr.severity))}` : ''}</em></> });
+    if (lid === 'fires') {
+      const t = new Date(Number(pr.t));
+      setTip({ x: e.point.x, y: e.point.y, html: <><span>Foco activo · {String(pr.sensor)}</span><b>{fmt(Number(pr.frp), 1)} MW de potencia radiativa</b>
+        <em>{t.toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })} ({Number(pr.age) < 1 ? 'hace menos de 1 h' : `hace ${fmt(Number(pr.age), 0)} h`}) · {pr.night ? 'pasada nocturna' : 'pasada diurna'} · confianza {String(pr.conf)}</em></> });
+    } else if (lid === 'inc') setTip({ x: e.point.x, y: e.point.y, html: <><span>DGT · {String(pr.road || 'Vía')}{pr.km ? ` · km ${String(pr.km)}` : ''}</span><b>{String(pr.what)}</b><em>{String(pr.place)}{pr.severity ? ` · gravedad ${es(String(pr.severity))}` : ''}</em></> });
     else if (lid === 'transit') setTip({ x: e.point.x, y: e.point.y, html: <><span>{({ subway: 'Metro', light_rail: 'Metro ligero', tram: 'Tranvía' } as Record<string, string>)[String(pr.kind)]} · {String(pr.network)}</span><b>{pr.ref ? `Línea ${String(pr.ref)}` : String(pr.name)}</b>{pr.ref && pr.name ? <em>{String(pr.name)}</em> : null}</> });
     else if (lid === 'ap') setTip({ x: e.point.x, y: e.point.y, html: <><span>Aeropuerto · {String(pr.iata)}</span><b>{String(pr.name)}</b>{AIRPORTS.find((a) => a.iata === pr.iata)?.pax ? <em>{fmt(AIRPORTS.find((a) => a.iata === pr.iata)!.pax! / 1e6, 1)} M pasajeros en 2025</em> : null}</> });
     else if (lid === 'ports') setTip({ x: e.point.x, y: e.point.y, html: <><span>Puerto de interés general</span><b>{String(pr.name)}</b></> });

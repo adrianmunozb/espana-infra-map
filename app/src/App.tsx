@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FeatureCollection } from 'geojson';
 import { AENA_SOURCE, AIRPORTS, GROUPS, PORTS, loadAll, type Indicator, type Point } from './data';
-import { ALL_OFF, MapView, PLANT_COLORS, ROAD_CLASSES, VOLTAGE_STOPS, type Choropleth, type InfraLayers } from './MapView';
+import { ALL_OFF, FOREST_OFF, MapView, PLANT_COLORS, ROAD_CLASSES, VOLTAGE_STOPS, type Choropleth, type InfraLayers } from './MapView';
 import { MarMenor } from './MarMenor';
+import { MenuSection, Toggle } from './ui';
+import { ForestLegend, ForestMenu, ForestPanel, FOREST_DEFAULT, type ForestState } from './Forest';
+import { firesGeo, useFirms } from './fires';
 import { LineChart, RAMP, Sparkline, fmt } from './charts';
 import { POLL_MS, useRenfeLive } from './trains';
 import { DGT_POLL_MS, INC_CATS, incidentsGeo, useDgt, type IncCat } from './dgt';
 
 type Loaded = Awaited<ReturnType<typeof loadAll>>;
-type Section = 'economia' | 'infra' | 'energia' | 'mar-menor';
+type Section = 'economia' | 'infra' | 'energia' | 'bosques' | 'mar-menor';
 
 const MOB_COLORS: Record<string, string> = {
   'Alta velocidad': '#ff6fa3', 'Tren larga distancia': '#ffb454', 'Tren media distancia': '#ffd98a',
@@ -41,7 +44,7 @@ function rangeOf(vals: Record<string, number>): [number, number] {
 function useSection(): [Section, (s: Section) => void] {
   const read = () => {
     const h = location.hash.slice(1);
-    return (['economia', 'infra', 'energia', 'mar-menor'].includes(h) ? h : 'infra') as Section;
+    return (['economia', 'infra', 'energia', 'bosques', 'mar-menor'].includes(h) ? h : 'infra') as Section;
   };
   const [s, setS] = useState<Section>(read);
   useEffect(() => {
@@ -70,11 +73,18 @@ export default function App() {
   const effLayers = useMemo<InfraLayers>(() => {
     if (section === 'economia') return { ...ALL_OFF, places: false };
     if (section === 'energia') return { ...ALL_OFF, powerLines: true, substations: true, plants: true };
+    if (section === 'bosques') return { ...ALL_OFF, places: layers.places };
     return layers;
   }, [section, layers]);
   const live = useRenfeLive(section === 'infra' && (layers.liveC || layers.liveLD));
   const dgt = useDgt(section === 'infra' && layers.traffic);
   const [incOn, setIncOn] = useState<Record<IncCat, boolean>>({ retencion: true, accidente: true, corte: true, meteo: true, obstaculo: true, obras: true, otros: false });
+  const [forest, setForest] = useState<ForestState>(FOREST_DEFAULT);
+  const firms = useFirms(section === 'bosques' && forest.fires);
+  const fireFc = useMemo(() => firesGeo(firms.fires, forest.fireHours), [firms.fires, forest.fireHours]);
+  const forestView = useMemo(() => section !== 'bosques' ? FOREST_OFF : {
+    fuel: forest.fuel, fwi: forest.fwi ? forest.fwiDate : null, burnt: forest.burnt ? forest.burntYear : null, fires: forest.fires ? fireFc : null,
+  }, [section, forest, fireFc]);
   const incGeo = useMemo(() => (dgt.items.length ? incidentsGeo(dgt.items, incOn) : null), [dgt.items, incOn]);
 
   const names = useMemo(() => Object.fromEntries((data?.ine.ccaa ?? []).map((c) => [c.code, c.name])), [data]);
@@ -114,7 +124,7 @@ export default function App() {
           <div><b>España en Red</b><span>Infraestructuras, energía y economía</span></div>
         </div>
         <nav className="sections">
-          {([['infra', 'Infraestructuras'], ['energia', 'Energía'], ['economia', 'Economía']] as [Section, string][]).map(([s, l]) => (
+          {([['infra', 'Infraestructuras'], ['energia', 'Energía'], ['economia', 'Economía'], ['bosques', 'Bosques e incendios']] as [Section, string][]).map(([s, l]) => (
             <button key={s} className={`tab ${section === s ? 'on' : ''}`} onClick={() => { setSel(null); setSection(s); }}>{l}</button>
           ))}
           <button className="tab mm-tab" onClick={() => setSection('mar-menor')}><span className="dot" />Mar Menor</button>
@@ -132,11 +142,12 @@ export default function App() {
         {section === 'infra' && <InfraMenu layers={layers} toggle={toggle} infraColor={infraColor} setInfraColor={setInfraColor} inds={data.ine.indicators.filter((i) => i.group === 'infraestructura')} live={live} dgt={dgt} incOn={incOn} setIncOn={setIncOn} />}
         {section === 'economia' && <EconMenu inds={data.ine.indicators.filter((i) => i.group !== 'infraestructura')} indId={indId} setIndId={setIndId} />}
         {section === 'energia' && <EnergyMenu color={energyColor} setColor={setEnergyColor} hasRee={!!data.ree} />}
+        {section === 'bosques' && <ForestMenu st={forest} set={setForest} firms={firms} nFires={fireFc.features.length} />}
       </aside>
 
       <main className="center">
         <MapView ccaaGeo={data.ccaaGeo} hsr={data.hsr} mask={data.mask} choropleth={choropleth} layers={effLayers}
-          trains={live.trains} incidents={incGeo} selected={sel} onSelect={setSel} onOpenMarMenor={() => setSection('mar-menor')} />
+          trains={live.trains} incidents={incGeo} forest={forestView} selected={sel} onSelect={setSel} onOpenMarMenor={() => setSection('mar-menor')} />
         {choropleth && (
           <div className="legend">
             <div className="legend-title">{section === 'economia' ? econInd?.label : section === 'infra' ? infraInd?.label : energyColor === 'renov' ? `Generación renovable ${data.ree?.year}` : `Generación eléctrica ${data.ree?.year}`} <span>({choropleth.unit})</span></div>
@@ -147,6 +158,7 @@ export default function App() {
         {section === 'infra' && <InfraLegend layers={layers} />}
         {section === 'infra' && layers.powerLines && <PowerLegend />}
         {section === 'energia' && <PowerLegend />}
+        {section === 'bosques' && <ForestLegend st={forest} />}
       </main>
 
       <aside className="panel">
@@ -155,6 +167,7 @@ export default function App() {
           : <RankingCard ind={econInd} names={names} onSel={setSel} />)}
         {section === 'infra' && <InfraPanel data={data} layers={layers} live={live} dgt={dgt} incOn={incOn} names={names} mobSel={mobSel} setMobSel={setMobSel} onSel={setSel} sel={sel} />}
         {section === 'energia' && <EnergyPanel data={data} names={names} sel={sel} onSel={setSel} />}
+        {section === 'bosques' && <ForestPanel st={forest} firms={firms} fires={fireFc} ccaaGeo={data.ccaaGeo} names={names} />}
         <button className="mm-cta" onClick={() => setSection('mar-menor')}>
           <span className="eyebrow">Especial</span><b>Mar Menor</b>
           <span>Calidad del agua por satélite, zona a zona, y cámaras en directo →</span>
@@ -165,26 +178,6 @@ export default function App() {
 }
 
 // =========================== Menús laterales ===========================
-
-function Toggle({ on, onClick, color, label, hint, dashed }: { on: boolean; onClick: () => void; color: string; label: string; hint?: string; dashed?: boolean }) {
-  return (
-    <button className={`tgl ${on ? 'on' : ''}`} onClick={onClick}>
-      <i className={dashed ? 'dashed' : ''} style={{ ['--c' as string]: color }} />
-      <span>{label}{hint && <small>{hint}</small>}</span>
-      <em className="sw" />
-    </button>
-  );
-}
-
-function MenuSection({ title, icon, children, defaultOpen = true }: { title: string; icon: string; children: React.ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <section className={`msec ${open ? 'open' : ''}`}>
-      <button className="msec-h" onClick={() => setOpen(!open)}><span>{icon}</span>{title}<em>{open ? '−' : '+'}</em></button>
-      {open && <div className="msec-b">{children}</div>}
-    </section>
-  );
-}
 
 function InfraMenu({ layers: L, toggle, infraColor, setInfraColor, inds, live, dgt, incOn, setIncOn }: {
   layers: InfraLayers; toggle: (k: keyof InfraLayers) => void; infraColor: string; setInfraColor: (s: string) => void; inds: Indicator[];
