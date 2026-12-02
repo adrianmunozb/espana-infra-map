@@ -2,14 +2,20 @@
 # Los datos en tiempo real (Renfe, DGT) van por las Pages Functions de app/functions;
 # REE demanda y Open-Meteo se piden directamente desde el navegador.
 #
-#   semanal (lunes 05:17 UTC): INE + Sentinel-2 Mar Menor
-#   mensual (día 3, 05:23 UTC): REE generación
+#   INE: lunes a viernes 09:37 UTC. El INE publica a las 09:00 hora peninsular en días
+#        laborables y sus tablas salen en fechas distintas de cada mes (Transporte ~día 10,
+#        IPC ~día 13, EOH ~día 23, EPA/IPV trimestrales, CRE en diciembre…), así que se
+#        mira cada día laborable: si no hay novedades no se hace commit ni redespliegue.
+#   Sentinel-2: lunes y jueves 05:17 UTC (revisita de ~3-5 días sobre el Mar Menor).
+#   REE: día 3 de cada mes, 05:23 UTC (datos anuales; recoge el año cerrado en enero y
+#        las revisiones posteriores).
 #   manual (Actions → Ingesta de datos → Run workflow): cualquiera, incluido el informe IEO
 name: Ingesta de datos
 
 on:
   schedule:
-    - cron: '17 5 * * 1'
+    - cron: '37 9 * * 1-5'
+    - cron: '17 5 * * 1,4'
     - cron: '23 5 3 * *'
   workflow_dispatch:
     inputs:
@@ -33,7 +39,7 @@ concurrency:
 
 jobs:
   ine:
-    if: github.event.schedule == '17 5 * * 1' || contains(fromJSON('["ine","all"]'), github.event.inputs.task)
+    if: github.event.schedule == '37 9 * * 1-5' || contains(fromJSON('["ine","all"]'), github.event.inputs.task)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -55,7 +61,7 @@ jobs:
       - run: bash .github/scripts/commit-data.sh REE
 
   sat:
-    if: github.event.schedule == '17 5 * * 1' || contains(fromJSON('["sat","all"]'), github.event.inputs.task)
+    if: github.event.schedule == '17 5 * * 1,4' || contains(fromJSON('["sat","all"]'), github.event.inputs.task)
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:

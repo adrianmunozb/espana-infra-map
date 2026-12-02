@@ -300,6 +300,16 @@ def main() -> None:
         last = ind["series"].get("ES", [["-", None]])[-1] if ind["series"].get("ES") else None
         print(f"  {ind['id']:8s} ccaa={n:2d} nacional={last}")
     OUT.parent.mkdir(parents=True, exist_ok=True)
+    # Si los datos no cambian, conserva la fecha anterior: así una ejecución sin
+    # novedades no genera commit (ni redespliegue).
+    if OUT.exists():
+        try:
+            prev = json.loads(OUT.read_text(encoding="utf-8"))
+            new = json.loads(json.dumps(out, ensure_ascii=False))
+            if {**prev, "generatedAt": None} == {**new, "generatedAt": None}:
+                out["generatedAt"] = prev.get("generatedAt", out["generatedAt"])
+        except ValueError:
+            pass
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"-> {OUT} ({OUT.stat().st_size/1e3:.0f} kB)")
 
