@@ -19,6 +19,7 @@
 #        embalses_source.json) el script sale sin tocar nada y no hay commit.
 #   Conectividad (SETELECO): día 4 de cada mes, 05:31 UTC. La fuente es anual.
 #        Detecta la última edición y solo regenera si cambia el XLSX o falta el GeoJSON.
+#   Peligro de incendios (EFFIS): cada día, junto con PDFs a las 06:41 UTC.
 #   manual (Actions → Ingesta de datos → Run workflow): cualquiera
 name: Ingesta de datos
 
@@ -36,7 +37,7 @@ on:
       task:
         description: Qué fuente actualizar
         type: choice
-        options: [ine, sat, ree, pdfs, embalses, conectividad, all]
+        options: [ine, sat, ree, pdfs, embalses, conectividad, fwi, all]
         default: all
       pdf_url:
         description: 'Solo para pdfs: forzar un PDF concreto del IEO (vacío = detectar los nuevos)'
@@ -153,3 +154,15 @@ jobs:
           PDF_URL: ${{ github.event.inputs.pdf_url }}
       - if: always()
         run: bash .github/scripts/commit-data.sh "PDFs (IEO)"
+
+  fwi:
+    if: github.event.schedule == '41 6 * * *' || contains(fromJSON('["fwi","all"]'), github.event.inputs.task)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow
+      - run: python pipeline/build_fwi.py
+      - run: bash .github/scripts/commit-data.sh "peligro de incendios (EFFIS)"

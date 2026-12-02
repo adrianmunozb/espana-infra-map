@@ -1,10 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FeatureCollection } from 'geojson';
+import { REGIONAL_TRAFFIC } from '../traffic-feeds';
+import { parseCatalanTraffic } from './regionalTraffic';
 
 // Incidencias de tráfico en tiempo real de la DGT (Punto de Acceso Nacional,
 // DATEX II v3). En desarrollo se leen a través del proxy de Vite (/dgt -> nap.dgt.es).
 const URL = 'dgt/datex2/v3/dgt/SituationPublication/datex2_v37.xml';
-export const DGT_POLL_MS = 3 * 60 * 1000;
+const POLL_MS = 3 * 60 * 1000;
+const decoder = new TextDecoder();
+function parseDatexBody(body: ArrayBuffer, basque = false) {
+  const xml = decoder.decode(body);
+  if (!xml.slice(0, 2048).includes('SituationPublication')) throw new Error('Publicación DATEX II no válida');
+  return parseDatex(xml, basque);
+}
+const FEEDS = [
+  { path: URL, label: 'DGT', parse: parseDatexBody },
+  { path: 'traffic/catalunya', label: REGIONAL_TRAFFIC.catalunya.label, parse: parseCatalanTraffic },
+  { path: 'traffic/euskadi', label: REGIONAL_TRAFFIC.euskadi.label, parse: (body: ArrayBuffer) => parseDatexBody(body, true) },
+];
 
 export type IncCat = 'retencion' | 'accidente' | 'corte' | 'meteo' | 'obstaculo' | 'obras' | 'otros';
 export const INC_CATS: Record<IncCat, { label: string; color: string; icon: string }> = {
@@ -20,6 +33,8 @@ export const INC_CATS: Record<IncCat, { label: string; color: string; icon: stri
 const ES: Record<string, string> = {
   slowTraffic: 'Tráfico lento', stationaryTraffic: 'Tráfico detenido', queuingTraffic: 'Retención', heavyTraffic: 'Tráfico denso',
   roadworks: 'Obras', laneClosures: 'Carriles cortados', carriagewayClosures: 'Calzada cortada', roadClosed: 'Carretera cortada',
+  lanesBlocked: 'Carriles bloqueados', roadPartiallyObstructed: 'Carretera parcialmente obstruida', constructionWorks: 'Obras',
+  ConstructionWorks: 'Obras', MaintenanceWorks: 'Mantenimiento', Activities: 'Actividad en la vía', GeneralObstruction: 'Obstáculo en la vía',
   singleAlternateLineTraffic: 'Paso alternativo', narrowLanes: 'Carriles estrechos', lanesDeviated: 'Carriles desviados',
   doNotUseSpecifiedLanesOrCarriageways: 'No usar carriles indicados', newRoadworksLayout: 'Nuevo trazado por obras',
   rockfalls: 'Desprendimientos', snowploughsInUse: 'Quitanieves trabajando', fog: 'Niebla', snowfall: 'Nieve', heavyRain: 'Lluvia intensa',
@@ -130,9 +145,12 @@ function nextRecord(xml: string, from: number): number {
 
 const WANT = new Set(['causeType', 'detailedCauseType', 'abnormalTrafficType', 'roadOrCarriagewayOrLaneManagementType', 'roadName',
   'kilometerPoint', 'municipality', 'province', 'autonomousCommunity', 'severity', 'overallStartTime', 'situationRecordCreationTime']);
+const BASQUE_FIELDS = new Set(['roadNumber', 'administrativeArea', 'referencePointDistance', 'validityStatus',
+  'generalObstructionType', 'vehicleObstructionType', 'trafficRestrictionType', 'overallEndTime']);
 
-export function parseDatex(xml: string): Incident[] {
+export function parseDatex(xml: string, basque = false): Incident[] {
   const out: Incident[] = [];
+  const now = Date.now();
   let from = 0;
   for (;;) {
     const s = nextRecord(xml, from);
@@ -160,7 +178,7 @@ export function parseDatex(xml: string): Incident[] {
       const leaf = xml.charCodeAt(gt - 1) === 47;
       if (name === 'latitude' || name === 'longitude') {
         (name === 'latitude' ? lats : lons).push(Number(leaf ? '' : textAfter(xml, gt)));
-      } else if (WANT.has(name) && !(name in f)) {
+      } else if ((WANT.has(name) || (basque && BASQUE_FIELDS.has(name))) && !(name in f)) {
         if (name === 'detailedCauseType') {
           // texto del primer elemento hijo
           let q = leaf ? -1 : xml.indexOf('<', gt + 1);
@@ -175,18 +193,21 @@ export function parseDatex(xml: string): Incident[] {
     }
 
     if (!lats.length || !Number.isFinite(lats[0])) continue;
+    if (basque && (f.validityStatus !== 'active' || Date.parse(f.overallStartTime) > now || Date.parse(f.overallEndTime) <= now
+      || !Number.isFinite(lons[0]) || (lons[0] === 0 && lats[0] === 0))) continue;
     const type = (a['xsi:type'] ?? '').replace(/^.*:/, '');
     const cause = f.causeType ?? '';
-    const detail = f.detailedCauseType || f.abnormalTrafficType || '';
-    const mgmt = f.roadOrCarriagewayOrLaneManagementType ?? '';
-    const cat = categorize(type, cause, detail, mgmt);
+    const detail = f.detailedCauseType || f.abnormalTrafficType || f.vehicleObstructionType || f.generalObstructionType || '';
+    const mgmt = f.roadOrCarriagewayOrLaneManagementType || (f.trafficRestrictionType === 'roadBlocked' ? 'roadClosed' : f.trafficRestrictionType) || '';
+    const cat = categorize(type === 'ConstructionWorks' && basque ? 'MaintenanceWorks' : type, cause, detail, mgmt);
     const what = [es(detail) || es(cause), mgmt ? es(mgmt) : ''].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(' · ') || es(type);
-    const kp = f.kilometerPoint ?? '';
+    const kp = f.kilometerPoint || (f.referencePointDistance ? String(Number(f.referencePointDistance) / 1000) : '');
+    const id = a.id ?? String(out.length);
     out.push({
-      id: a.id ?? String(out.length), cat, what,
-      road: f.roadName ?? '', km: kp ? String(Math.round(Number(kp) * 10) / 10).replace('.', ',') : undefined,
-      place: [f.municipality ?? '', f.province ?? ''].filter(Boolean).join(', '),
-      ccaa: f.autonomousCommunity ?? '', severity: f.severity ?? '',
+      id: basque ? `euskadi:${id}` : id, cat, what,
+      road: f.roadName || f.roadNumber || '', km: kp && Number.isFinite(Number(kp)) ? String(Math.round(Number(kp) * 10) / 10).replace('.', ',') : undefined,
+      place: [f.municipality || '', f.province || f.administrativeArea || ''].filter(Boolean).join(', '),
+      ccaa: basque ? 'País Vasco' : (f.autonomousCommunity ?? ''), severity: f.severity ?? '',
       from: [lons[0], lats[0]], to: [lons[lons.length - 1], lats[lats.length - 1]],
       since: f.overallStartTime || f.situationRecordCreationTime || '',
     });
@@ -244,26 +265,60 @@ export function summarizeIncidents(items: Incident[], incOn: Record<IncCat, bool
 }
 
 export function useDgt(enabled: boolean) {
-  const [items, setItems] = useState<Incident[]>([]);
   const [updated, setUpdated] = useState<Date | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState<string[]>([]);
+  const [batches, setBatches] = useState<Record<string, Incident[]>>({});
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
+    let active: AbortController | null = null;
+    let timer: ReturnType<typeof setTimeout>;
+    let lastStarted = -Infinity;
     const load = async () => {
-      try {
-        const r = await fetch(import.meta.env.BASE_URL + URL, { cache: 'no-store' });
-        if (!r.ok) throw new Error(`DGT: HTTP ${r.status}`);
-        const list = parseDatex(await r.text());
-        if (alive) { setItems(list); setUpdated(new Date()); setError(null); }
-      } catch (e) { if (alive) setError(String(e)); }
+      if (active || document.hidden) return;
+      clearTimeout(timer);
+      const delay = POLL_MS - (Date.now() - lastStarted);
+      if (delay > 0) {
+        timer = setTimeout(load, delay);
+        return;
+      }
+
+      lastStarted = Date.now();
+      active = new AbortController();
+      const signal = AbortSignal.any([active.signal, AbortSignal.timeout(15_000)]);
+      const results = await Promise.allSettled(FEEDS.map(async (feed) => {
+        const response = await fetch(import.meta.env.BASE_URL + feed.path, { cache: 'no-store', signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return { list: feed.parse(await response.arrayBuffer()), stale: response.headers.get('X-Proxy-Cache') === 'stale' };
+      }));
+      if (!alive) return;
+
+      const refreshed: Record<string, Incident[]> = {};
+      const missing: string[] = [];
+      let fresh = false;
+      results.forEach((result, index) => {
+        const { path, label } = FEEDS[index];
+        if (result.status === 'fulfilled') {
+          refreshed[path] = result.value.list;
+          fresh ||= !result.value.stale;
+        }
+        if (result.status === 'rejected' || result.value.stale) missing.push(label);
+      });
+      setBatches((previous) => ({ ...previous, ...refreshed }));
+      setUnavailable(missing);
+      if (fresh) setUpdated(new Date());
+      active = null;
+      timer = setTimeout(load, Math.max(0, POLL_MS - (Date.now() - lastStarted)));
     };
-    // Sin polling con la pestaña oculta; al volver, recarga al momento
-    const tick = () => { if (!document.hidden) load(); };
     load();
-    const t = setInterval(tick, DGT_POLL_MS);
-    document.addEventListener('visibilitychange', tick);
-    return () => { alive = false; clearInterval(t); document.removeEventListener('visibilitychange', tick); };
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      alive = false;
+      active?.abort();
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
   }, [enabled]);
-  return { items, updated, error };
+  const items = useMemo(() => FEEDS.flatMap(({ path }) => batches[path] ?? []), [batches]);
+  return { items, updated, unavailable };
 }

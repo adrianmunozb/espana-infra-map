@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Map as MapGL, Source, Layer, Marker, NavigationControl, useControl, type MapRef, type MapLayerMouseEvent } from '@vis.gl/react-maplibre';
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { ScatterplotLayer } from '@deck.gl/layers';
 import { FREIGHT_COLORS, FREIGHT_GEO, FREIGHT_LABELS } from './freight';
 import { BOUNDARY_CREDIT, COVERAGE_COLORS, COVERAGE_NO_DATA, COVERAGE_TILES, formatCoverage, registerCoverageProtocol, type CoverageMap } from './Connectivity';
-import type { StyleSpecification, ExpressionSpecification } from 'maplibre-gl';
+import type { CameraOptions, LngLatBoundsLike, StyleSpecification, ExpressionSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { FeatureCollection } from 'geojson';
 import { AIRPORTS, PORTS } from './data';
@@ -13,6 +14,7 @@ import { fmt, rampColor } from './charts';
 import { STATUS, trainPos, type Train } from './trains';
 import { es } from './dgt';
 import { EFFIS_ATTR, effisTiles } from './fires';
+import type { FwiForecast } from './fwi';
 import { WATER_INTERACTIVE, WaterMapLayers, waterTip, type WaterMapProps } from './Agua';
 
 const mapLib = import('maplibre-gl').then((library) => {
@@ -80,6 +82,7 @@ const LABELS: Record<string, [number, number]> = {
 export interface ForestView {
   fuel: boolean;
   fwi: string | null;     // fecha AAAA-MM-DD del índice de peligro, o null si está apagado
+  fwiForecast?: FwiForecast | null;
   burnt: string | null;   // 'season' (temporada actual) o un año 2016…2025
   fires: FeatureCollection | null;
 }
@@ -183,7 +186,7 @@ function useTransit(on: boolean) {
   return geo;
 }
 
-function Content({ p, inset, coverageParked }: { p: Props; inset?: boolean; coverageParked: boolean }) {
+function Content({ p, canarias, preview, coverageParked }: { p: Props; canarias?: boolean; preview?: boolean; coverageParked: boolean }) {
   const L = p.layers;
   const transit = useTransit(L.transit);
   const sel = p.selected ?? '__';
@@ -204,7 +207,11 @@ function Content({ p, inset, coverageParked }: { p: Props; inset?: boolean; cove
   }, [p.choropleth]);
   const ap = useMemo<FeatureCollection>(() => ({ type: 'FeatureCollection', features: AIRPORTS.map((a) => ({ type: 'Feature', properties: { iata: a.iata, name: a.name, r: a.pax ? 5 + Math.sqrt(a.pax / 1e6) * 2.4 : 4.5 }, geometry: { type: 'Point', coordinates: [a.lon, a.lat] } })) }), []);
   const pt = useMemo<FeatureCollection>(() => ({ type: 'FeatureCollection', features: PORTS.map((x) => ({ type: 'Feature', properties: { name: x.name }, geometry: { type: 'Point', coordinates: [x.lon, x.lat] } })) }), []);
-  const id = (s: string) => (inset ? 'i-' : '') + s;
+  const id = (s: string) => (canarias ? 'i-' : '') + s;
+  const showLand = (canarias || preview) && !p.coverage;
+  const { fwi, fwiForecast } = p.forest;
+  const liveFwi = !!fwi && fwiForecast !== undefined && !fwiForecast?.images[fwi];
+  const fwiPaint = { 'raster-opacity': p.forest.fuel ? 0.55 : 0.72, 'raster-resampling': 'nearest' } as const;
   const roadW = (w: number): ExpressionSpecification => ['interpolate', ['exponential', 1.5], ['zoom'], 5, w * 0.6, 10, w * 1.4, 14, w * 4, 18, w * 14];
   const namedClasses = ROAD_CLASSES.filter(({ key }) => L[key]).flatMap(({ classes }) => classes);
   if (L.railNet) namedClasses.push('rail');
@@ -212,7 +219,11 @@ function Content({ p, inset, coverageParked }: { p: Props; inset?: boolean; cove
   return (
     <>
       <Source id="ccaa" type="geojson" data={p.ccaaGeo}>
-        <Layer id={id('ccaa-fill')} type="fill" paint={{ 'fill-color': fill, 'fill-opacity': p.choropleth ? ['case', ['==', ['get', 'code'], sel], 0.9, 0.7] : ['case', ['==', ['get', 'code'], sel], 0.08, 0.0] }} />
+        <Layer id={id('ccaa-fill')} type="fill" paint={{
+          'fill-color': !p.choropleth && showLand ? '#233b53' : fill,
+          'fill-opacity': p.choropleth ? ['case', ['==', ['get', 'code'], sel], 0.9, 0.7]
+            : showLand ? ['case', ['==', ['get', 'code'], sel], 1, 0.72] : 0,
+        }} />
       </Source>
 
       {coverage && (
@@ -287,9 +298,16 @@ function Content({ p, inset, coverageParked }: { p: Props; inset?: boolean; cove
       <Source id="effis-fuel" type="raster" tiles={effisTiles('fuel_map')} tileSize={256} attribution={EFFIS_ATTR}>
         <Layer id={id('effis-fuel')} type="raster" layout={vis(p.forest.fuel)} paint={{ 'raster-opacity': 0.8 }} />
       </Source>
-      <Source id="effis-fwi" type="raster" tiles={effisTiles('mf010.fwi', p.forest.fwi ?? undefined)} tileSize={256} attribution={EFFIS_ATTR}>
-        <Layer id={id('effis-fwi')} type="raster" layout={vis(!!p.forest.fwi)} paint={{ 'raster-opacity': p.forest.fuel ? 0.55 : 0.72, 'raster-resampling': 'nearest' }} />
+      <Source id="effis-fwi" type="raster" tiles={effisTiles('mf010.fwi', liveFwi ? fwi : undefined)} tileSize={256} attribution={EFFIS_ATTR}>
+        <Layer id={id('effis-fwi')} type="raster" layout={vis(liveFwi)} paint={fwiPaint} />
       </Source>
+      {fwiForecast && Object.entries(fwiForecast.images).map(([day, url]) => (
+        <Source key={day} id={`effis-fwi-${day}`} type="image" url={url} coordinates={fwiForecast.coordinates}>
+          <Layer id={id(`effis-fwi-${day}`)} beforeId={id('effis-fwi')} type="raster"
+            paint={{ ...fwiPaint, 'raster-opacity': fwi === day ? fwiPaint['raster-opacity'] : 0,
+              'raster-opacity-transition': immediate, 'raster-fade-duration': 0 }} />
+        </Source>
+      ))}
       <Source id="effis-burnt" type="raster" tiles={effisTiles(p.forest.burnt === 'season' || !p.forest.burnt ? 'modis.ba.season' : `modis.ba.${p.forest.burnt}`)} tileSize={256} attribution={EFFIS_ATTR}>
         <Layer id={id('effis-burnt')} type="raster" layout={vis(!!p.forest.burnt)} paint={{ 'raster-opacity': 0.9 }} />
       </Source>
@@ -341,7 +359,7 @@ function Content({ p, inset, coverageParked }: { p: Props; inset?: boolean; cove
       </Source>
 
       {/* Nombres de ciudades */}
-      {!inset && L.freight && <Source id="freight" type="geojson" data={FREIGHT_GEO}>
+      {!canarias && L.freight && <Source id="freight" type="geojson" data={FREIGHT_GEO}>
         <Layer id="freight-corridors" type="line" filter={['==', ['geometry-type'], 'LineString']}
           paint={{
             'line-color': FREIGHT_COLORS.corridor, 'line-dasharray': [2, 2], 'line-width': 2.5,
@@ -409,9 +427,32 @@ function TrainsOverlay({ trains, show, onHover }: { trains: Train[]; show: { C: 
   return null;
 }
 
+const PENINSULA_BOUNDS: LngLatBoundsLike = [[-9.6, 35.1], [4.6, 44]];
+const CANARIAS_BOUNDS: LngLatBoundsLike = [[-18.2, 27.5], [-13.3, 29.5]];
+const PREVIEW_FIT = { padding: { left: 8, right: 8, top: 28, bottom: 8 }, duration: 0 };
+const MAIN_FIT = { padding: 22, maxZoom: 5.6, duration: 0 };
+const CANARIAS_MAIN_FIT = { ...MAIN_FIT, padding: 32, maxZoom: 7 };
+
+function MapPreview({ name, value, onClick }: { name: string; value?: string; onClick: (event: React.MouseEvent<HTMLButtonElement>) => void }) {
+  return (
+    <button type="button" className="map-preview-button" aria-label={`Ampliar mapa de ${name}`} onClick={onClick}>
+      <span className="map-preview-title">{name}{value && <b>{value}</b>}
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="M9 3h4v4m0-4L8 8M7 13H3V9m0 4 5-5" />
+        </svg>
+      </span>
+    </button>
+  );
+}
+
 export function MapView(p: Props) {
   const ref = useRef<MapRef>(null);
+  const canariasRef = useRef<MapRef>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  const transition = useRef<ViewTransition | null>(null);
+  const cameras = useRef<{ peninsula?: CameraOptions; canarias?: CameraOptions }>({});
+  const [canariasPrimary, setCanariasPrimary] = useState(false);
+  const [canariasReady, setCanariasReady] = useState(false);
   const [coverageParked, setCoverageParked] = useState(false);
   const showingCoverage = !!p.coverage;
   useEffect(() => { if (showingCoverage) setCoverageParked(false); }, [showingCoverage]);
@@ -429,6 +470,59 @@ export function MapView(p: Props) {
     setTip(null);
     setTrainTip(null);
   }
+
+  function rememberCamera() {
+    const map = (canariasPrimary ? canariasRef : ref).current;
+    if (!map) return;
+    map.stop();
+    cameras.current[canariasPrimary ? 'canarias' : 'peninsula'] = {
+      center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(),
+    };
+  }
+
+  useLayoutEffect(() => {
+    const primary = (canariasPrimary ? canariasRef : ref).current;
+    const preview = (canariasPrimary ? ref : canariasRef).current;
+    primary?.resize();
+    preview?.resize();
+    const camera = cameras.current[canariasPrimary ? 'canarias' : 'peninsula'];
+    if (camera) primary?.jumpTo(camera);
+    else if (canariasPrimary) primary?.fitBounds(CANARIAS_BOUNDS, CANARIAS_MAIN_FIT);
+    else primary?.fitBounds(PENINSULA_BOUNDS, MAIN_FIT);
+    preview?.fitBounds(canariasPrimary ? PENINSULA_BOUNDS : CANARIAS_BOUNDS, PREVIEW_FIT);
+  }, [canariasPrimary]);
+
+  function swapMaps(event: React.MouseEvent<HTMLButtonElement>) {
+    const container = wrap.current;
+    if (!container) return;
+    const moveFocus = event.detail === 0;
+    transition.current?.skipTransition();
+    const update = () => {
+      if (!container.isConnected) return;
+      rememberCamera();
+      flushSync(() => {
+        clearTips();
+        setCanariasPrimary(!canariasPrimary);
+      });
+      if (moveFocus) container.querySelector<HTMLButtonElement>('.map-preview-button')?.focus({ preventScroll: true });
+    };
+
+    if (!canariasReady || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      update();
+      return;
+    }
+
+    container.dataset.swapping = '';
+    const current = document.startViewTransition(update);
+    transition.current = current;
+    const finish = () => {
+      if (transition.current !== current) return;
+      transition.current = null;
+      delete container.dataset.swapping;
+    };
+    void current.finished.then(finish, finish);
+  }
+
   useEffect(clearTips, [p.layers, p.transport, p.choropleth]);
   useEffect(() => {
     const dismiss = (event: KeyboardEvent) => { if (event.key === 'Escape') clearTips(); };
@@ -438,18 +532,42 @@ export function MapView(p: Props) {
 
   // Encuadre pedido por la sección Agua (embalse o cuenca seleccionados)
   const focus = p.water?.focus;
+  const lastWaterFocus = useRef<typeof focus>(null);
   useEffect(() => {
-    const m = ref.current;
-    if (!m || !focus) return;
+    if (!focus) { lastWaterFocus.current = null; return; }
+    if (lastWaterFocus.current === focus) return;
+    const latitude = 'center' in focus ? focus.center[1] : (focus.bounds[1] + focus.bounds[3]) / 2;
+    const inCanarias = latitude < 30;
+    if (inCanarias !== canariasPrimary) {
+      rememberCamera();
+      clearTips();
+      setCanariasPrimary(inCanarias);
+      return;
+    }
+    const m = (inCanarias ? canariasRef : ref).current;
+    if (!m) return;
+    lastWaterFocus.current = focus;
     if ('center' in focus) m.flyTo({ center: focus.center, zoom: Math.max(m.getZoom(), focus.zoom), duration: 1200 });
     else m.fitBounds([[focus.bounds[0], focus.bounds[1]], [focus.bounds[2], focus.bounds[3]]], { padding: 60, maxZoom: 9, duration: 1200 });
-  }, [focus]);
+  }, [focus, canariasPrimary]);
 
   const coverageFocus = p.coverage?.focus;
+  const lastCoverageFocus = useRef<typeof coverageFocus>(null);
   useEffect(() => {
-    if (!coverageFocus) return;
-    ref.current?.fitBounds(coverageFocus.bounds, { padding: 48, maxZoom: 10, duration: 0 });
-  }, [coverageFocus]);
+    if (!coverageFocus) { lastCoverageFocus.current = null; return; }
+    if (lastCoverageFocus.current === coverageFocus) return;
+    const inCanarias = (coverageFocus.bounds[1] + coverageFocus.bounds[3]) / 2 < 30;
+    if (inCanarias !== canariasPrimary) {
+      rememberCamera();
+      clearTips();
+      setCanariasPrimary(inCanarias);
+      return;
+    }
+    const map = (inCanarias ? canariasRef : ref).current;
+    if (!map) return;
+    lastCoverageFocus.current = coverageFocus;
+    map.fitBounds(coverageFocus.bounds, { padding: 48, maxZoom: 10, duration: 0 });
+  }, [coverageFocus, canariasPrimary]);
 
   const routeLayers = p.transport ? [
     ...ROAD_CLASSES.filter(({ key }) => p.layers[key]).map(({ key }) => 'road-' + key),
@@ -467,9 +585,7 @@ export function MapView(p: Props) {
   const interactive = [...regionalLayers, ...(p.coverage ? ['coverage-fill'] : []), ...(p.water ? WATER_INTERACTIVE : []),
     ...(p.forest.fires ? ['fires'] : []), ...(!p.transport && p.layers.powerLines ? ['power-lines'] : []),
     ...(p.layers.freight ? FREIGHT_POINTS : [])];
-  const insetInteractive = p.coverage ? ['i-coverage-fill'] : p.transport
-    ? regionalLayers.map((layer) => 'i-' + layer)
-    : ['i-ccaa-fill'];
+  const insetInteractive = interactive.filter((layer) => !FREIGHT_INTERACTIVE.includes(layer)).map((layer) => 'i-' + layer);
   const onMove = (e: MapLayerMouseEvent, inset = false) => {
     const fs = e.features ?? [];
     const prefix = inset ? 'i-' : '';
@@ -528,58 +644,87 @@ export function MapView(p: Props) {
 
   return (
     <div ref={wrap} className="map-wrap" data-coverage={p.coverage ? true : undefined} onMouseLeave={clearTips}>
-      <MapGL ref={ref} initialViewState={{ bounds: [[-9.6, 35.6], [4.6, 44]], fitBoundsOptions: { padding: 22, maxZoom: 5.6 } }}
-        mapLib={mapLib} mapStyle={STYLE} locale={MAP_LOCALE}
-        style={{ position: 'absolute', inset: 0 }} interactiveLayerIds={interactive} cursor={visibleTip && (p.coverage || visibleTip.freight) ? 'pointer' : undefined} onMouseMove={onMove}
-        onMouseLeave={clearTips} attributionControl={{ compact: true }}
-        onMoveStart={() => { clearTips(); if (!showingCoverage) setCoverageParked(true); }}
-        onClick={(e) => {
-          if (p.layers.freight) {
-            const picked = e.features?.find(({ layer }) => FREIGHT_POINTS.includes(layer.id))
-              ?? e.features?.find(({ layer }) => layer.id === 'freight-corridors');
-            if (picked) { p.onFreightPick(String(picked.properties.id)); return; }
-          }
-          if (p.coverage) {
-            const municipality = e.features?.find(({ layer }) => layer.id === 'coverage-fill');
-            if (municipality) p.coverage.onPick(String(municipality.properties.code));
-            return;
-          }
-          const w = p.water && e.features?.find((x) => x.layer.id === 'emb');
-          if (w) { p.water!.onPick(String(w.properties.id)); return; }
-          const f = e.features?.find((x) => x.layer.id === 'ccaa-fill'); p.onSelect(f ? String(f.properties.code) : null);
-        }}
-        maxBounds={[-24, 24, 14, 48]} minZoom={3.5} maxZoom={18}
-        onError={(e) => console.error('[map]', e.error?.message ?? e)}
-        onLoad={(e) => { if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = e.target; }}>
-        <NavigationControl position="top-left" />
-        <Content p={p} coverageParked={coverageParked} />
-        <TrainsOverlay trains={p.trains} show={show} onHover={onTrainHover} />
-        {p.choropleth && Object.entries(LABELS).filter(([c]) => c !== '05').map(([c, [lon, lat]]) => (
-          <Marker ref={markButtonContainer} key={c} longitude={lon} latitude={lat} anchor="center">
-            <button className="ccaa-label" aria-pressed={p.selected === c} onClick={(event) => { event.stopPropagation(); p.onSelect(c); }}>
-              <span>{p.choropleth!.names[c]}</span><b>{fmt(p.choropleth!.values[c], p.choropleth!.decimals)}</b>
-            </button>
-          </Marker>
-        ))}
-        {!p.coverage && <Marker ref={markButtonContainer} longitude={-0.79} latitude={37.72} anchor="center">
-          <button className="mm-beacon" onClick={(e) => { e.stopPropagation(); p.onOpenMarMenor(); }} title="Abrir la vista del Mar Menor"><i aria-hidden /><span>Mar Menor</span></button>
-        </Marker>}
-      </MapGL>
+      <div className="region-map" data-region="peninsula" data-preview={canariasPrimary || undefined}>
+        <div className="region-map-canvas" inert={canariasPrimary}>
+          <MapGL ref={ref} initialViewState={{ bounds: PENINSULA_BOUNDS, fitBoundsOptions: MAIN_FIT }}
+            mapLib={mapLib} mapStyle={STYLE} locale={MAP_LOCALE}
+            style={{ position: 'absolute', inset: 0 }} interactiveLayerIds={interactive} cursor={visibleTip && (p.coverage || visibleTip.freight) ? 'pointer' : undefined} onMouseMove={onMove}
+            onMouseLeave={clearTips} attributionControl={{ compact: true }}
+            onMoveStart={() => { if (!canariasPrimary) { clearTips(); if (!showingCoverage) setCoverageParked(true); } }}
+            onResize={(e) => { if (canariasPrimary) e.target.fitBounds(PENINSULA_BOUNDS, PREVIEW_FIT); }}
+            onClick={(e) => {
+              if (p.layers.freight) {
+                const picked = e.features?.find(({ layer }) => FREIGHT_POINTS.includes(layer.id))
+                  ?? e.features?.find(({ layer }) => layer.id === 'freight-corridors');
+                if (picked) { p.onFreightPick(String(picked.properties.id)); return; }
+              }
+              if (p.coverage) {
+                const municipality = e.features?.find(({ layer }) => layer.id === 'coverage-fill');
+                if (municipality) p.coverage.onPick(String(municipality.properties.code));
+                return;
+              }
+              const w = p.water && e.features?.find((x) => x.layer.id === 'emb');
+              if (w) { p.water!.onPick(String(w.properties.id)); return; }
+              const f = e.features?.find((x) => x.layer.id === 'ccaa-fill'); p.onSelect(f ? String(f.properties.code) : null);
+            }}
+            maxBounds={canariasPrimary ? undefined : [-24, 24, 14, 48]} minZoom={canariasPrimary ? 0 : 3.5} maxZoom={18}
+            onError={(e) => console.error('[map]', e.error?.message ?? e)}
+            onLoad={(e) => { if (import.meta.env.DEV) (window as unknown as { __map: unknown }).__map = e.target; }}>
+            <NavigationControl position="top-left" />
+            <Content p={p} preview={canariasPrimary} coverageParked={coverageParked} />
+            {!canariasPrimary && <TrainsOverlay trains={p.trains} show={show} onHover={onTrainHover} />}
+            {!canariasPrimary && p.choropleth && Object.entries(LABELS).filter(([c]) => c !== '05').map(([c, [lon, lat]]) => (
+              <Marker ref={markButtonContainer} key={c} longitude={lon} latitude={lat} anchor="center">
+                <button className="ccaa-label" aria-pressed={p.selected === c} onClick={(event) => { event.stopPropagation(); p.onSelect(c); }}>
+                  <span>{p.choropleth!.names[c]}</span><b>{fmt(p.choropleth!.values[c], p.choropleth!.decimals)}</b>
+                </button>
+              </Marker>
+            ))}
+            {!canariasPrimary && !p.coverage && <Marker ref={markButtonContainer} longitude={-0.79} latitude={37.72} anchor="center">
+              <button className="mm-beacon" onClick={(e) => { e.stopPropagation(); p.onOpenMarMenor(); }} title="Abrir la vista del Mar Menor"><i aria-hidden /><span>Mar Menor</span></button>
+            </Marker>}
+          </MapGL>
+        </div>
+        {canariasPrimary && <MapPreview name="Península y Baleares" onClick={swapMaps} />}
+      </div>
 
-      <div className="inset">
-        {p.coverage ? <div className="inset-title">Canarias</div> : <button className="inset-title" onClick={() => p.onSelect('05')} aria-pressed={p.selected === '05'}>
-          Canarias{p.choropleth && <b>{fmt(p.choropleth.values['05'], p.choropleth.decimals)}</b>}
-        </button>}
-        <MapGL initialViewState={{ bounds: [[-18.2, 27.5], [-13.3, 29.5]], fitBoundsOptions: { padding: { left: 7, right: 7, top: 24, bottom: 8 } } }} mapLib={mapLib} mapStyle={STYLE} style={{ position: 'absolute', inset: 0 }}
-          attributionControl={false} locale={MAP_LOCALE} keyboard={false} interactiveLayerIds={insetInteractive} dragPan={false} scrollZoom={false} doubleClickZoom={false} dragRotate={false} touchZoomRotate={false}
-          onMouseMove={p.transport ? (e) => onMove(e, true) : undefined} onMouseLeave={clearTips}
-          onClick={(e) => {
-            if (!p.coverage) { p.onSelect(e.features?.some(({ layer }) => layer.id === 'i-ccaa-fill') ? '05' : null); return; }
-            const municipality = e.features?.[0];
-            if (municipality) p.coverage.onPick(String(municipality.properties.code));
-          }}>
-          <Content p={p} inset coverageParked={false} />
-        </MapGL>
+      <div className="region-map" data-region="canarias" data-preview={!canariasPrimary || undefined}>
+        <div className="region-map-canvas" inert={!canariasPrimary}>
+          <MapGL ref={canariasRef} initialViewState={{ bounds: CANARIAS_BOUNDS, fitBoundsOptions: PREVIEW_FIT }} mapLib={mapLib} mapStyle={STYLE} style={{ position: 'absolute', inset: 0 }}
+            attributionControl={{ compact: true }} locale={MAP_LOCALE} interactiveLayerIds={insetInteractive}
+            cursor={visibleTip && p.coverage ? 'pointer' : undefined} onMouseMove={(e) => onMove(e, true)} onMouseLeave={clearTips}
+            onLoad={(e) => {
+              if (canariasPrimary && !cameras.current.canarias && !lastWaterFocus.current && !lastCoverageFocus.current) {
+                e.target.fitBounds(CANARIAS_BOUNDS, CANARIAS_MAIN_FIT);
+              }
+              setCanariasReady(true);
+            }}
+            onMoveStart={() => { if (canariasPrimary) clearTips(); }}
+            onResize={(e) => { if (!canariasPrimary) e.target.fitBounds(CANARIAS_BOUNDS, PREVIEW_FIT); }}
+            onClick={(e) => {
+              if (p.coverage) {
+                const municipality = e.features?.find(({ layer }) => layer.id === 'i-coverage-fill');
+                if (municipality) p.coverage.onPick(String(municipality.properties.code));
+                return;
+              }
+              const reservoir = p.water && e.features?.find(({ layer }) => layer.id === 'i-emb');
+              if (reservoir) { p.water!.onPick(String(reservoir.properties.id)); return; }
+              const region = e.features?.find(({ layer }) => layer.id === 'i-ccaa-fill');
+              p.onSelect(region ? String(region.properties.code) : null);
+            }}>
+            <NavigationControl position="top-left" />
+            <Content p={p} canarias coverageParked={false} />
+            {p.choropleth && canariasPrimary && (
+              <Marker ref={markButtonContainer} longitude={LABELS['05'][0]} latitude={LABELS['05'][1]} anchor="center">
+                <button type="button" className="ccaa-label" aria-pressed={p.selected === '05'} onClick={(event) => { event.stopPropagation(); p.onSelect('05'); }}>
+                  <span>Canarias</span><b>{fmt(p.choropleth.values['05'], p.choropleth.decimals)}</b>
+                </button>
+              </Marker>
+            )}
+          </MapGL>
+        </div>
+        {!canariasReady && <div className="region-map-loading" role="status" aria-label="Cargando mapa de Canarias" aria-hidden={!canariasPrimary}><i /></div>}
+        {!canariasPrimary && <MapPreview name="Canarias" value={p.choropleth ? fmt(p.choropleth.values['05'], p.choropleth.decimals) : undefined} onClick={swapMaps} />}
       </div>
 
       {!trainTip && hover && p.choropleth && (

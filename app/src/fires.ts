@@ -39,15 +39,14 @@ function parseCsv(text: string, sensor: Sensor): Fire[] {
   return out;
 }
 
-export interface FirmsState { fires: Fire[]; updated: Date | null; error: string | null; noKey: boolean; loading: boolean }
+export interface FirmsState { fires: Fire[]; updated: Date | null; error: string | null; noKey: boolean }
 
 export function useFirms(enabled: boolean): FirmsState {
-  const [st, setSt] = useState<FirmsState>({ fires: [], updated: null, error: null, noKey: false, loading: false });
+  const [st, setSt] = useState<FirmsState>({ fires: [], updated: null, error: null, noKey: false });
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
     const load = async () => {
-      setSt((s) => ({ ...s, loading: true }));
       let noKey = false, oldest = Date.now();
       const errors: string[] = [];
       const parts = await Promise.all((Object.keys(FIRMS_SENSORS) as Sensor[]).map(async (s) => {
@@ -62,7 +61,7 @@ export function useFirms(enabled: boolean): FirmsState {
         } catch (e) { errors.push(`${FIRMS_SENSORS[s]}: ${String(e)}`); return []; }
       }));
       if (!alive) return;
-      setSt({ fires: parts.flat(), updated: new Date(oldest), error: errors.length ? errors.join(' · ') : null, noKey, loading: false });
+      setSt({ fires: parts.flat(), updated: new Date(oldest), error: errors.length ? errors.join(' · ') : null, noKey });
     };
     load();
     const t = setInterval(load, FIRE_POLL_MS);

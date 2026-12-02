@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
+import { REGIONAL_TRAFFIC } from './traffic-feeds.ts';
 
 // Renfe publica las posiciones GTFS-RT sin cabeceras CORS, así que en desarrollo
 // las servimos a través de un proxy local: /renfe/* -> https://gtfsrt.renfe.com/*
@@ -20,6 +21,12 @@ export default defineConfig(({ mode }) => {
       rewrite: (p) => p.replace(/^\/firms\/([A-Z0-9_]+)\/(\d+)$/, `/api/area/csv/${key}/$1/${FIRMS_BBOX}/$2`),
     },
   };
+  for (const [region, feed] of Object.entries(REGIONAL_TRAFFIC)) {
+    const url = new URL(feed.upstream);
+    proxy[`^/traffic/${region}$`] = {
+      target: url.origin, changeOrigin: true, rewrite: () => url.pathname,
+    };
+  }
   return {
     base: './',
     plugins: [react()],

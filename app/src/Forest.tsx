@@ -6,7 +6,7 @@ import {
   BURNT_YEARS, FIRE_AGE, FIRE_POLL_MS, FUEL_CLASSES, FWI_CLASSES, addDays, ccaaOf, isoDay, type FirmsState,
 } from './fires';
 
-// Sección «Bosques e incendios» (fase 1): todo en directo, sin ingesta propia.
+// Sección «Bosques e incendios»: pronóstico preparado y capas en directo.
 //   · Peligro meteorológico de incendio (FWI) de EFFIS: hoy y 3 días de previsión, archivo desde 2018
 //   · Mapa de combustibles de EFFIS (modelos de Rothermel)
 //   · Áreas quemadas de EFFIS por temporada (MODIS/VIIRS)

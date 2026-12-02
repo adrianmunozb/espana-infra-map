@@ -7,10 +7,12 @@ import { MarMenor } from './MarMenor';
 import { Chevron, MenuSection, Toggle } from './ui';
 import { ForestLegend, ForestMenu, ForestPanel, FOREST_DEFAULT, type ForestState } from './Forest';
 import { firesGeo, useFirms } from './fires';
+import { useFwiForecast } from './fwi';
 import { AguaLegend, AguaMenu, AguaPanel, WATER_DEFAULT, embalsesGeo, focusFor, loadEmbalses, type ColorBy, type EmbalsesData, type WaterLayers, type WaterMapProps } from './Agua';
 import { LineChart, RAMP, Sparkline, fmt } from './charts';
 import { POLL_MS, useRenfeLive } from './trains';
-import { DGT_POLL_MS, INC_CATS, incidentsGeo, useDgt, type IncCat } from './dgt';
+import { INC_CATS, incidentsGeo, useDgt, type IncCat } from './dgt';
+import { REGIONAL_TRAFFIC } from '../traffic-feeds';
 import { FREIGHT_COLORS, FREIGHT_CORRIDORS, FREIGHT_LABELS, FREIGHT_NODES, FREIGHT_SOURCES } from './freight';
 
 type Loaded = Awaited<ReturnType<typeof loadAll>>;
@@ -147,11 +149,13 @@ export default function App() {
   const dgt = useDgt(section === 'transportes' && layers.traffic);
   const [incOn, setIncOn] = useState<Record<IncCat, boolean>>({ retencion: true, accidente: true, corte: true, meteo: true, obstaculo: true, obras: true, otros: false });
   const [forest, setForest] = useState<ForestState>(FOREST_DEFAULT);
+  const fwiForecast = useFwiForecast(section === 'bosques' && forest.fwi);
   const firms = useFirms(section === 'bosques' && forest.fires);
   const fireFc = useMemo(() => firesGeo(firms.fires, forest.fireHours), [firms.fires, forest.fireHours]);
-  const forestView = useMemo(() => section !== 'bosques' ? FOREST_OFF : {
-    fuel: forest.fuel, fwi: forest.fwi ? forest.fwiDate : null, burnt: forest.burnt ? forest.burntYear : null, fires: forest.fires ? fireFc : null,
-  }, [section, forest, fireFc]);
+  const forestView = useMemo(() => section !== 'bosques' ? { ...FOREST_OFF, fwiForecast } : {
+    fuel: forest.fuel, fwi: forest.fwi ? forest.fwiDate : null, fwiForecast,
+    burnt: forest.burnt ? forest.burntYear : null, fires: forest.fires ? fireFc : null,
+  }, [section, forest, fireFc, fwiForecast]);
   const incGeo = useMemo(() => (dgt.items.length ? incidentsGeo(dgt.items, incOn) : null), [dgt.items, incOn]);
 
   const names = useMemo(() => Object.fromEntries((data?.ine.ccaa ?? []).map((c) => [c.code, c.name])), [data]);
@@ -312,7 +316,7 @@ function InfraMenu({ layers: L, toggle, infraColor, setInfraColor, inds, live, d
       </MenuSection>
       <MenuSection title="Carreteras">
         <Toggle on={L.traffic} onClick={() => toggle('traffic')} color="#ff2d55" label="Tráfico e incidencias en tiempo real"
-          hint={L.traffic ? (dgt.error ? 'Sin conexión con la DGT' : dgt.updated ? `${dgt.items.length} incidencias` : 'Cargando incidencias…') : undefined} />
+          hint={L.traffic && dgt.updated ? `${dgt.items.length} incidencias` : undefined} />
         {L.traffic && (
           <div className="inc-cats">
             {(Object.keys(INC_CATS) as IncCat[]).map((c) => (
@@ -574,12 +578,14 @@ function TrafficCard({ dgt, incOn }: { dgt: ReturnType<typeof useDgt>; incOn: Re
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
   }, [dgt.items]);
   const hot = dgt.items.filter((i) => (i.cat === 'retencion' || i.cat === 'accidente' || i.cat === 'corte') && incOn[i.cat])
-    .sort((a, b) => b.since.localeCompare(a.since)).slice(0, 8);
+    .sort((a, b) => (Date.parse(b.since) || 0) - (Date.parse(a.since) || 0)).slice(0, 8);
   const max = Math.max(1, ...byCat.map(([, n]) => n));
   return (
     <section className="card live traffic">
-      <div className="card-head"><h2><span className="live-dot" />Tráfico ahora (DGT)</h2><span className="unit">{dgt.updated ? `act. ${dgt.updated.toLocaleTimeString('es-ES')}` : 'conectando…'}</span></div>
-      {dgt.error && <p className="muted warn">No se pudo leer la DGT: {dgt.error}</p>}
+      <div className="card-head"><h2><span className="live-dot" />Tráfico ahora</h2>{dgt.updated && <span className="unit">{dgt.updated.toLocaleTimeString('es-ES')}</span>}</div>
+      {dgt.unavailable.length > 0 && <p className="muted warn" role="status">Sin datos actualizados de {dgt.unavailable.join(', ')}.</p>}
+      {!dgt.updated && !dgt.unavailable.length && <p className="muted">Cargando incidencias…</p>}
+      {dgt.updated && !dgt.unavailable.length && !dgt.items.length && <p className="muted">Sin incidencias publicadas.</p>}
       <ul className="inc-bars">
         {byCat.filter(([, n]) => n).map(([c, n]) => (
           <li key={c}><span>{INC_CATS[c].label}</span><i><em style={{ width: `${(n / max) * 100}%`, background: INC_CATS[c].color }} /></i><b>{n}</b></li>
@@ -600,7 +606,12 @@ function TrafficCard({ dgt, incOn }: { dgt: ReturnType<typeof useDgt>; incOn: Re
         <h3 className="sub">Comunidades con más incidencias (sin contar obras)</h3>
         <div className="line-chips">{byCcaa.map(([c, n]) => <span key={c}><b>{c.includes(', ') ? c.split(', ').reverse().join(' ') : c}</b>{n}</span>)}</div>
       </>}
-      <p className="src">Fuente: <a href="https://nap.dgt.es/" target="_blank" rel="noreferrer">DGT · Punto de Acceso Nacional (DATEX II)</a>, refresco cada {DGT_POLL_MS / 60000} min. Cataluña y País Vasco gestionan su propio tráfico, así que apenas aparecen.</p>
+      <p className="src">
+        <a href="https://nap.dgt.es/es/dataset/incidencias-dgt-datex2-v3-7" target="_blank" rel="noreferrer">DGT</a>
+        {Object.values(REGIONAL_TRAFFIC).map(({ label, catalog }) => (
+          <span key={label}>{' · '}<a href={catalog} target="_blank" rel="noreferrer">{label}</a></span>
+        ))}
+      </p>
     </section>
   );
 }
