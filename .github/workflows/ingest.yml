@@ -17,6 +17,8 @@
 #        regenera BD-Embalses.zip hacia las 12-13 UTC (a veces se retrasa a miércoles por
 #        festivos). Si el .zip no ha cambiado (Last-Modified en pipeline/state/
 #        embalses_source.json) el script sale sin tocar nada y no hay commit.
+#   Conectividad (SETELECO): día 4 de cada mes, 05:31 UTC. La fuente es anual.
+#        Detecta la última edición y solo regenera si cambia el XLSX o falta el GeoJSON.
 #   manual (Actions → Ingesta de datos → Run workflow): cualquiera
 name: Ingesta de datos
 
@@ -25,6 +27,7 @@ on:
     - cron: '37 9 * * 1-5'
     - cron: '17 5 * * 1,4'
     - cron: '23 5 3 * *'
+    - cron: '31 5 4 * *'
     - cron: '41 6 * * *'
     - cron: '13 15 * * 2'
     - cron: '13 7 * * 3,4'
@@ -33,7 +36,7 @@ on:
       task:
         description: Qué fuente actualizar
         type: choice
-        options: [ine, sat, ree, pdfs, embalses, all]
+        options: [ine, sat, ree, pdfs, embalses, conectividad, all]
         default: all
       pdf_url:
         description: 'Solo para pdfs: forzar un PDF concreto del IEO (vacío = detectar los nuevos)'
@@ -70,6 +73,18 @@ jobs:
         with: { python-version: '3.12' }
       - run: python pipeline/build_ree.py
       - run: bash .github/scripts/commit-data.sh REE
+
+  conectividad:
+    if: github.event.schedule == '31 5 4 * *' || contains(fromJSON('["conectividad","all"]'), github.event.inputs.task)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install openpyxl==3.1.5 shapely==2.2.0
+      - run: python pipeline/build_connectivity.py
+      - run: bash .github/scripts/commit-data.sh "conectividad (SETELECO)"
 
   embalses:
     if: github.event.schedule == '13 15 * * 2' || github.event.schedule == '13 7 * * 3,4' || contains(fromJSON('["embalses","all"]'), github.event.inputs.task)
