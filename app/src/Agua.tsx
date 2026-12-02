@@ -105,11 +105,11 @@ function lerpStops(stops: Stop[], v: number) {
 export const pctColor = (p: number | null | undefined) => (p == null ? '#56607a' : lerpStops(PCT_STOPS, p));
 
 export type ColorBy = 'pct' | 'week' | 'year' | 'avg';
-const COLOR_BY: Record<ColorBy, { label: string; hint: string; span: number }> = {
-  pct: { label: '% de llenado', hint: 'Volumen sobre capacidad', span: 100 },
-  week: { label: 'Cambio en la última semana', hint: 'Puntos de llenado', span: 3 },
-  year: { label: 'Frente a hace un año', hint: 'Puntos de llenado', span: 30 },
-  avg: { label: 'Frente a la media de 10 años', hint: 'Puntos de llenado, misma semana', span: 30 },
+const COLOR_BY: Record<ColorBy, { label: string; span: number }> = {
+  pct: { label: '% de llenado', span: 100 },
+  week: { label: 'Cambio en la última semana', span: 3 },
+  year: { label: 'Frente a hace un año', span: 30 },
+  avg: { label: 'Frente a la media de 10 años', span: 30 },
 };
 /** Valor del modo para un embalse (puntos porcentuales salvo en 'pct'). */
 function embValue(e: Embalse, by: ColorBy): number | null {
@@ -212,30 +212,28 @@ export function AguaMenu({ layers: L, setLayers, colorBy, setColorBy, cuenca, se
   data: EmbalsesData | null;
 }) {
   const t = (k: keyof WaterLayers) => () => setLayers((l) => ({ ...l, [k]: !l[k] }));
-  const located = data?.embalses.filter((e) => e.lonlat).length ?? 0;
   return (
     <>
-      <MenuSection title="Ríos y cauces" icon="🌊">
-        <Toggle on={L.rivers} onClick={t('rivers')} color="#4fa8e8" label="Ríos" hint="Con su nombre al acercarte" />
+      <MenuSection title="Ríos y cauces">
+        <Toggle on={L.rivers} onClick={t('rivers')} color="#4fa8e8" label="Ríos" />
         <Toggle on={L.streams} onClick={t('streams')} color="#3b82c4" label="Arroyos, ramblas y afluentes" hint="Aparecen desde zoom 9" />
-        <Toggle on={L.canals} onClick={t('canals')} color="#7fd0c8" dashed label="Canales y acequias" hint="Trasvases, canales de riego" />
-        <Toggle on={L.lakes} onClick={t('lakes')} color="#1d6fa8" label="Láminas de agua" hint="Embalses, lagos y lagunas resaltados" />
+        <Toggle on={L.canals} onClick={t('canals')} color="#7fd0c8" dashed label="Canales y acequias" />
+        <Toggle on={L.lakes} onClick={t('lakes')} color="#1d6fa8" label="Lagos y lagunas" />
       </MenuSection>
-      <MenuSection title="Embalses" icon="💧">
-        <Toggle on={L.embalses} onClick={t('embalses')} color="#5ab4e5" label="Embalses del boletín hidrológico"
-          hint={data ? `${located} en el mapa · tamaño = capacidad` : 'Sin datos (ejecuta pipeline/build_embalses.py)'} />
-        <Toggle on={L.hydro} onClick={t('hydro')} color="#ffbe0b" label="Centrales hidroeléctricas" hint="OpenStreetMap · tamaño = potencia" />
+      <MenuSection title="Embalses">
+        <Toggle on={L.embalses} onClick={t('embalses')} color="#5ab4e5" label="Embalses del boletín hidrológico" />
+        <Toggle on={L.hydro} onClick={t('hydro')} color="#ffbe0b" label="Centrales hidroeléctricas" />
       </MenuSection>
-      <MenuSection title="Colorear embalses por" icon="🎨">
+      <MenuSection title="Colorear embalses por">
         {(Object.keys(COLOR_BY) as ColorBy[]).map((k) => (
-          <button key={k} className={`ind ${colorBy === k ? 'on' : ''}`} onClick={() => setColorBy(k)}>{COLOR_BY[k].label}<small>{COLOR_BY[k].hint}</small></button>
+          <button key={k} className={`ind ${colorBy === k ? 'on' : ''}`} aria-pressed={colorBy === k} onClick={() => setColorBy(k)}>{COLOR_BY[k].label}</button>
         ))}
       </MenuSection>
       {data && (
-        <MenuSection title="Cuenca hidrográfica" icon="🗺️">
-          <button className={`ind ${cuenca == null ? 'on' : ''}`} onClick={() => setCuenca(null)}>Toda España<small>{fmt(data.spain.pct, 1, '%')}</small></button>
+        <MenuSection title="Cuenca hidrográfica">
+          <button className={`ind ${cuenca == null ? 'on' : ''}`} aria-pressed={cuenca == null} onClick={() => setCuenca(null)}>Toda España<small>{fmt(data.spain.pct, 1, '%')}</small></button>
           {[...data.cuencas].sort((a, b) => a.name.localeCompare(b.name, 'es')).map((c) => (
-            <button key={c.id} className={`ind ${cuenca === c.id ? 'on' : ''}`} onClick={() => setCuenca(cuenca === c.id ? null : c.id)}>
+            <button key={c.id} className={`ind ${cuenca === c.id ? 'on' : ''}`} aria-pressed={cuenca === c.id} onClick={() => setCuenca(cuenca === c.id ? null : c.id)}>
               {c.name}<small style={{ color: pctColor(c.pct) }}>{fmt(c.pct, 1, '%')}</small>
             </button>
           ))}
@@ -245,17 +243,25 @@ export function AguaMenu({ layers: L, setLayers, colorBy, setColorBy, cuenca, se
   );
 }
 
-export function AguaLegend({ colorBy }: { colorBy: ColorBy }) {
+export function AguaLegend({ colorBy, layers }: { colorBy: ColorBy; layers: WaterLayers }) {
   const c = COLOR_BY[colorBy];
   const stops = colorBy === 'pct' ? PCT_STOPS : DIV_STOPS;
   const grad = `linear-gradient(90deg, ${stops.map(([, col]) => col).join(',')})`;
   const ends = colorBy === 'pct' ? ['0 %', '50 %', '100 %'] : [`−${c.span} pp`, '0', `+${c.span} pp`];
   return (
     <div className="legend">
-      <div className="legend-title">Embalses · {c.label}</div>
+      {layers.embalses && <><div className="legend-title">Embalses · {c.label}</div>
       <div className="legend-bar" style={{ background: grad }} />
       <div className="legend-ticks"><span>{ends[0]}</span><span>{ends[1]}</span><span>{ends[2]}</span></div>
-      <div className="agua-legend-lines"><span><i style={{ background: '#4fa8e8' }} />Río</span><span><i style={{ background: '#3b82c4', height: 2 }} />Arroyo</span><span><i className="ring" />Central hidroeléctrica</span></div>
+      <div className="legend-note">Tamaño por capacidad</div>
+      </>}
+      <div className="agua-legend-lines">
+        {layers.rivers && <span><i style={{ background: '#4fa8e8' }} />Ríos</span>}
+        {layers.streams && <span><i style={{ background: '#3b82c4' }} />Arroyos y ramblas</span>}
+        {layers.canals && <span><i style={{ background: '#7fd0c8' }} />Canales y acequias</span>}
+        {layers.lakes && <span><i style={{ background: '#1d6fa8' }} />Lagos y lagunas</span>}
+        {layers.hydro && <span><i className="ring" />Centrales hidroeléctricas</span>}
+      </div>
     </div>
   );
 }
@@ -296,7 +302,7 @@ function ReserveCard({ title, r, start, onClose, extra }: { title: string; r: Re
       <LineChart series={hy} height={170} decimals={1} unit="%" />
       <h3 className="sub agua-sub-row">Evolución histórica <span>(% de llenado)</span>
         <span className="agua-range">{([['5', '5 años'], ['10', '10 años'], ['all', 'Desde 1988']] as [Range, string][]).map(([k, l]) => (
-          <button key={k} className={range === k ? 'on' : ''} onClick={() => setRange(k)}>{l}</button>
+          <button key={k} className={range === k ? 'on' : ''} aria-pressed={range === k} onClick={() => setRange(k)}>{l}</button>
         ))}</span>
       </h3>
       <LineChart series={long} height={150} decimals={1} unit="%" area />
@@ -328,7 +334,7 @@ function EmbalseCard({ e, data, onClose }: { e: Embalse; data: EmbalsesData; onC
     avg10: e.avg10 != null ? (e.avg10 / e.cap) * 100 : null,
     pctSeries: s.v.map((v) => (v == null || !e.cap ? null : Math.round((v / e.cap) * 1000) / 10)),
   }, [s, e]);
-  if (!r || !s) return <section className="card"><div className="card-head"><h2>{e.name}</h2><button className="x" onClick={onClose}>×</button></div><div className="empty">Cargando serie…</div></section>;
+  if (!r || !s) return <section className="card"><div className="card-head"><h2>{e.name}</h2><button className="x" aria-label="Cerrar detalle" onClick={onClose}>×</button></div><div className="empty">Cargando serie…</div></section>;
   const hm3: LineSeries[] = [
     { name: 'Volumen embalsado', color: '#5ab4e5', points: toPoints(s.start, s.v, Math.max(0, s.v.length - 52 * 10)) },
   ];
@@ -347,7 +353,8 @@ function EmbalseCard({ e, data, onClose }: { e: Embalse; data: EmbalsesData; onC
 }
 
 type Sort = 'cap' | 'pct' | 'week';
-export function AguaPanel({ data, cuenca, setCuenca, selected, setSelected }: {
+export function AguaPanel({ data, loading, cuenca, setCuenca, selected, setSelected }: {
+  loading: boolean;
   data: EmbalsesData | null; cuenca: string | null; setCuenca: (c: string | null) => void;
   selected: string | null; setSelected: (id: string | null) => void;
 }) {
@@ -356,7 +363,7 @@ export function AguaPanel({ data, cuenca, setCuenca, selected, setSelected }: {
   const [more, setMore] = useState(false);
   if (!data) return (
     <section className="card"><div className="card-head"><h2>Reserva hídrica</h2></div>
-      <p className="muted">Aún no hay datos de embalses. Ejecuta <code>python pipeline/build_embalses.py</code>.</p></section>
+      <p className="muted" role="status">{loading ? 'Cargando datos de embalses…' : 'Los datos de embalses no están disponibles.'}</p></section>
   );
   const sel = selected ? data.embalses.find((e) => e.id === selected) : null;
   const cu = cuenca ? data.cuencas.find((c) => c.id === cuenca) : null;
@@ -377,35 +384,36 @@ export function AguaPanel({ data, cuenca, setCuenca, selected, setSelected }: {
         <div className="card-head"><h2>Reserva por cuenca</h2><span className="unit">{dmy(data.lastDate)}</span></div>
         <ol className="rank agua-rank">
           {cuencas.map((c) => (
-            <li key={c.id} className={cuenca === c.id ? 'on' : ''} onClick={() => { setSelected(null); setCuenca(cuenca === c.id ? null : c.id); }}>
+            <li key={c.id}><button className="rank-action" aria-pressed={cuenca === c.id} onClick={() => { setSelected(null); setCuenca(cuenca === c.id ? null : c.id); }}>
               <span className="nm">{c.name} <small>{c.n}</small></span>
               <span className="bar"><i style={{ width: `${Math.min(100, c.pct ?? 0)}%`, background: pctColor(c.pct) }} /></span>
               <span className="val">{fmt(c.pct, 1, '%')}</span>
               <Delta v={pp(c.pct, c.weekAgo)} />
-            </li>
+            </button></li>
           ))}
         </ol>
-        <p className="src">Cifra = embalses del boletín en la cuenca. Variación frente a la semana anterior, en puntos. Pulsa una cuenca para ver su evolución.</p>
+        <p className="src">El recuento incluye los embalses del boletín. Variación semanal en puntos porcentuales.</p>
       </section>
 
       <section className="card">
         <div className="card-head"><h2>Embalses{cu ? ` · ${cu.name}` : ''}</h2><span className="unit">{list.length}</span></div>
-        <input className="agua-search" placeholder="Buscar embalse…" value={q} onChange={(ev) => setQ(ev.target.value)} />
+        <input type="search" className="agua-search" aria-label="Buscar embalse" placeholder="Buscar embalse…" value={q} onChange={(ev) => setQ(ev.target.value)} />
         <div className="chips">
           {([['cap', 'Mayor capacidad'], ['pct', 'Más llenos'], ['week', 'Más suben esta semana']] as [Sort, string][]).map(([k, l]) => (
-            <button key={k} className={sort === k ? 'on' : ''} style={{ ['--c' as string]: '#5ab4e5' }} onClick={() => setSort(k)}>{l}</button>
+            <button key={k} className={sort === k ? 'on' : ''} aria-pressed={sort === k} style={{ ['--c' as string]: '#5ab4e5' }} onClick={() => setSort(k)}>{l}</button>
           ))}
         </div>
         <ol className="rank agua-rank emb">
           {shown.map((e) => (
-            <li key={e.id} className={selected === e.id ? 'on' : ''} onClick={() => setSelected(selected === e.id ? null : e.id)} title={e.lonlat ? '' : 'Sin ubicación en el mapa'}>
+            <li key={e.id}><button className="rank-action" aria-pressed={selected === e.id} onClick={() => setSelected(selected === e.id ? null : e.id)} title={e.lonlat ? '' : 'Sin ubicación en el mapa'}>
               <span className="nm">{e.name} <small>{fmt(e.cap, 0)} hm³{e.lonlat ? '' : ' · sin ubicar'}</small></span>
               <span className="bar"><i style={{ width: `${Math.min(100, e.pct ?? 0)}%`, background: pctColor(e.pct) }} /></span>
               <span className="val">{fmt(e.pct, 0, '%')}</span>
               <Delta v={e.weekAgo == null || !e.cap ? null : ((e.now - e.weekAgo) / e.cap) * 100} />
-            </li>
+            </button></li>
           ))}
         </ol>
+        {list.length === 0 && <p className="empty" role="status">No se encontraron embalses.</p>}
         {list.length > 12 && <button className="agua-more" onClick={() => setMore(!more)}>{more ? 'Ver menos' : `Ver más (${Math.min(80, list.length)})`}</button>}
         <p className="src">Datos semanales (martes) del <a href={data.source.url} target="_blank" rel="noreferrer">{data.source.name}</a>, desde 1988. Último dato: {dmy(data.lastDate)}. Ubicación de los embalses: OpenStreetMap.</p>
       </section>

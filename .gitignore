@@ -5,6 +5,8 @@ data/raw/
 node_modules/
 dist/
 .wrangler/
+app/public/data/connectivity/
+app/src/connectivity.generated.json
 
 # Python
 __pycache__/

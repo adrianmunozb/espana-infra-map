@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { Point } from './data';
 
 // Crear un Intl.NumberFormat cuesta mucho más que usarlo: se crea uno por número de decimales.
@@ -107,18 +107,35 @@ export function LineChart({ series, height = 160, decimals = 1, unit = '', area 
   series: LineSeries[]; height?: number; decimals?: number; unit?: string; area?: boolean;
 }) {
   const [hover, setHover] = useState<number | null>(null);
+  const chartId = useId();
   const W = CHART_W, H = height;
   // El hover solo cambia el estado de este componente: `series` es la misma referencia y no se recalcula.
   const m = useMemo(() => chartModel(series, H, area, decimals, unit), [series, H, area, decimals, unit]);
   if (!m) return <div className="empty">Sin datos</div>;
   const { labels, x } = m;
-  const tipVals = hover != null ? m.tip(hover) : null;
+  const active = hover == null ? null : Math.min(hover, labels.length - 1);
+  const tipVals = active != null ? m.tip(active) : null;
+  const reading = active == null ? '' : [labels[active], ...series.flatMap((s, k) =>
+    tipVals?.[k] == null ? [] : [`${s.name}: ${tipVals[k]}`])].join('. ');
 
   return (
-    <div className="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: H }}
-        onMouseLeave={() => setHover(null)}
-        onMouseMove={(e) => {
+    <div className="chart" role="group" tabIndex={0} aria-label={`Gráfico: ${series.map((s) => s.name).join(', ')}. Usa las flechas para recorrer las fechas.`}
+      onFocus={() => setHover((value) => value ?? labels.length - 1)}
+      onBlur={() => setHover(null)}
+      onKeyDown={(e) => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape'].includes(e.key)) return;
+        e.preventDefault();
+        if (e.key === 'Escape') { setHover(null); return; }
+        if (e.key === 'Home') { setHover(0); return; }
+        if (e.key === 'End') { setHover(labels.length - 1); return; }
+        const index = active ?? labels.length - 1;
+        setHover(Math.max(0, Math.min(labels.length - 1, index + (e.key === 'ArrowLeft' ? -1 : 1))));
+      }}>
+      <span className="sr-only" aria-live="polite">{reading}</span>
+      <svg aria-hidden viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: H }}
+        onPointerLeave={() => { setHover(null); }}
+        onPointerDown={(e) => { if (e.pointerType === 'touch') e.currentTarget.parentElement?.focus(); }}
+        onPointerMove={(e) => {
           const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
           const px = ((e.clientX - r.left) / r.width) * W;
           const i = Math.round(((px - P.l) / (W - P.l - P.r)) * (labels.length - 1));
@@ -127,7 +144,7 @@ export function LineChart({ series, height = 160, decimals = 1, unit = '', area 
         }}>
         <defs>
           {series.map((s, k) => (
-            <linearGradient key={k} id={`g-${s.color.slice(1)}`} x1="0" x2="0" y1="0" y2="1">
+            <linearGradient key={k} id={`${chartId}-${k}`} x1="0" x2="0" y1="0" y2="1">
               <stop offset="0" stopColor={s.color} stopOpacity="0.35" />
               <stop offset="1" stopColor={s.color} stopOpacity="0" />
             </linearGradient>
@@ -147,16 +164,16 @@ export function LineChart({ series, height = 160, decimals = 1, unit = '', area 
           if (!p.d) return null;
           return (
             <g key={k}>
-              {p.area && <path d={p.area} fill={`url(#g-${s.color.slice(1)})`} />}
+              {p.area && <path d={p.area} fill={`url(#${chartId}-${k})`} />}
               <path d={p.d} fill="none" stroke={s.color} strokeWidth={k === 0 ? 2.2 : 1.6} strokeDasharray={s.dashed || s.name === 'España' ? '4 3' : undefined} vectorEffect="non-scaling-stroke" />
             </g>
           );
         })}
-        {hover != null && <line x1={x(hover)} x2={x(hover)} y1={m.yTop} y2={m.yBottom} className="cursor" />}
+        {active != null && <line x1={x(active)} x2={x(active)} y1={m.yTop} y2={m.yBottom} className="cursor" />}
       </svg>
-      {hover != null && tipVals && (
-        <div className="chart-tip" style={{ left: `${(x(hover) / W) * 100}%` }}>
-          <b>{labels[hover]}</b>
+      {active != null && tipVals && (
+        <div className="chart-tip" data-align={active > labels.length / 2 ? 'start' : 'end'} aria-hidden>
+          <b>{labels[active]}</b>
           {series.map((s, k) => (tipVals[k] != null ? <span key={s.name}><i style={{ background: s.color }} />{s.name}: {tipVals[k]}</span> : null))}
         </div>
       )}
@@ -172,7 +189,7 @@ export function LineChart({ series, height = 160, decimals = 1, unit = '', area 
 export function Sparkline({ points, color = '#5cc8a8' }: { points: Point[]; color?: string }) {
   const d = useMemo(() => sparkPath(points), [points]);
   if (!d) return null;
-  return <svg className="spark" viewBox="0 0 90 26" width={90} height={26}><path d={d} fill="none" stroke={color} strokeWidth="1.6" /></svg>;
+  return <svg className="spark" aria-hidden viewBox="0 0 90 26" width={90} height={26}><path d={d} fill="none" stroke={color} strokeWidth="1.6" /></svg>;
 }
 
 export function sparkPath(points: Point[]): string | null {

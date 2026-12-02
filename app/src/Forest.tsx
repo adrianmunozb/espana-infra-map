@@ -29,26 +29,25 @@ const dayLabel = (iso: string, i: number) => i === 0 ? 'Hoy' : i === 1 ? 'Mañan
 export function ForestMenu({ st, set, firms, nFires }: { st: ForestState; set: (f: (s: ForestState) => ForestState) => void; firms: FirmsState; nFires: number }) {
   const t0 = today();
   const flip = (k: 'fires' | 'fwi' | 'fuel' | 'burnt') => set((s) => ({ ...s, [k]: !s[k] }));
-  const fireHint = !st.fires ? 'NASA FIRMS · VIIRS y MODIS' : firms.noKey ? 'Falta la clave gratuita de FIRMS'
+  const fireHint = !st.fires ? undefined : firms.noKey ? 'Datos FIRMS no disponibles'
     : firms.error && !firms.fires.length ? 'Sin conexión con FIRMS' : firms.updated ? `${nFires} detecciones en la ventana` : 'Cargando…';
   return (
     <>
-      <MenuSection title="Fuego activo por satélite" icon="🛰️">
+      <MenuSection title="Fuego activo por satélite">
         <Toggle on={st.fires} onClick={() => flip('fires')} color="#ff5a1f" label="Focos de calor detectados" hint={fireHint} />
         {st.fires && (
           <div className="chips">
-            {WINDOWS.map(([h, l]) => <button key={h} className={st.fireHours === h ? 'on' : ''} style={{ ['--c' as string]: '#ff5a1f' }} onClick={() => set((s) => ({ ...s, fireHours: h }))}>Últimas {l}</button>)}
+            {WINDOWS.map(([h, l]) => <button key={h} className={st.fireHours === h ? 'on' : ''} aria-pressed={st.fireHours === h} style={{ ['--c' as string]: '#ff5a1f' }} onClick={() => set((s) => ({ ...s, fireHours: h }))}>Últimas {l}</button>)}
           </div>
         )}
-        <p className="note">Varias pasadas al día de los satélites Suomi NPP, NOAA-20 y NOAA-21 (VIIRS, 375 m) y Terra/Aqua (MODIS, 1 km). Tamaño del punto = potencia del fuego.</p>
       </MenuSection>
-      <MenuSection title="Peligro de incendio" icon="🔥">
-        <Toggle on={st.fwi} onClick={() => flip('fwi')} color="#d97010" label="Índice meteorológico de peligro (FWI)" hint="EFFIS · previsión a 3 días" />
+      <MenuSection title="Peligro de incendio">
+        <Toggle on={st.fwi} onClick={() => flip('fwi')} color="#d97010" label="Índice meteorológico de peligro (FWI)" />
         {st.fwi && <>
           <div className="chips">
             {[0, 1, 2, 3].map((i) => {
               const d = addDays(t0, i);
-              return <button key={d} className={st.fwiDate === d ? 'on' : ''} style={{ ['--c' as string]: '#d97010' }} onClick={() => set((s) => ({ ...s, fwiDate: d }))}>{dayLabel(d, i)}</button>;
+              return <button key={d} className={st.fwiDate === d ? 'on' : ''} aria-pressed={st.fwiDate === d} style={{ ['--c' as string]: '#d97010' }} onClick={() => set((s) => ({ ...s, fwiDate: d }))}>{dayLabel(d, i)}</button>;
             })}
           </div>
           <label className="date-pick">Otra fecha (archivo desde 2018)
@@ -56,21 +55,20 @@ export function ForestMenu({ st, set, firms, nFires }: { st: ForestState; set: (
           </label>
         </>}
       </MenuSection>
-      <MenuSection title="Áreas quemadas" icon="⬛">
-        <Toggle on={st.burnt} onClick={() => flip('burnt')} color={BURNT_COLOR} label="Superficie quemada" hint="EFFIS · incendios de unas 30 ha o más" />
+      <MenuSection title="Áreas quemadas">
+        <Toggle on={st.burnt} onClick={() => flip('burnt')} color={BURNT_COLOR} label="Superficie quemada" />
         {st.burnt && (
           <div className="chips">
             {['season', ...BURNT_YEARS].map((y) => (
-              <button key={y} className={st.burntYear === y ? 'on' : ''} style={{ ['--c' as string]: BURNT_COLOR }} onClick={() => set((s) => ({ ...s, burntYear: y }))}>
+              <button key={y} className={st.burntYear === y ? 'on' : ''} aria-pressed={st.burntYear === y} style={{ ['--c' as string]: BURNT_COLOR }} onClick={() => set((s) => ({ ...s, burntYear: y }))}>
                 {y === 'season' ? `Temporada ${t0.slice(0, 4)}` : y}
               </button>
             ))}
           </div>
         )}
       </MenuSection>
-      <MenuSection title="Vegetación" icon="🌲">
-        <Toggle on={st.fuel} onClick={() => flip('fuel')} color="#10c040" label="Mapa de combustibles forestales" hint="EFFIS · modelos de Rothermel (2017)" />
-        <p className="note">Qué tipo de vegetación arde en cada sitio: pastos, matorral u hojarasca de bosque. El Mapa Forestal de España del MITECO se añadirá cuando su servicio WMS vuelva a responder.</p>
+      <MenuSection title="Vegetación">
+        <Toggle on={st.fuel} onClick={() => flip('fuel')} color="#10c040" label="Mapa de combustibles forestales" />
       </MenuSection>
     </>
   );
@@ -80,7 +78,7 @@ export function ForestLegend({ st }: { st: ForestState }) {
   if (!st.fires && !st.fwi && !st.fuel && !st.burnt) return null;
   return (
     <div className="map-legend forest-legend">
-      {st.fires && <><b>Focos · antigüedad</b>{FIRE_AGE.map(([, c, l]) => <span key={l}><i className="dot" style={{ background: c }} />{l}</span>)}</>}
+      {st.fires && <><b>Focos · antigüedad</b><span className="legend-note">Tamaño por potencia radiativa</span>{FIRE_AGE.map(([, c, l]) => <span key={l}><i className="dot" style={{ background: c }} />{l}</span>)}</>}
       {st.fwi && <><b>Peligro (FWI) · {new Date(st.fwiDate + 'T12:00:00Z').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}</b>
         {FWI_CLASSES.map(([c, l, r]) => <span key={l}><i className="sq" style={{ background: c }} />{l}<small>{r}</small></span>)}</>}
       {st.burnt && <><b>Quemado</b><span><i className="sq" style={{ background: '#6a3d9a' }} />{st.burntYear === 'season' ? 'Temporada actual' : st.burntYear}</span></>}
@@ -114,9 +112,8 @@ export function ForestPanel({ st, firms, fires, ccaaGeo, names }: {
     <>
       {st.fires && firms.noKey && (
         <section className="card">
-          <div className="card-head"><h2>Focos activos (NASA FIRMS)</h2><span className="unit">sin clave</span></div>
-          <p className="muted warn">Para ver los focos hace falta una clave gratuita de NASA FIRMS (MAP_KEY). Se pide con un correo en <a href="https://firms.modaps.eosdis.nasa.gov/api/map_key/" target="_blank" rel="noreferrer">firms.modaps.eosdis.nasa.gov/api/map_key</a>.</p>
-          <p className="muted">Después: en local, añade <code>FIRMS_MAP_KEY=…</code> a <code>app/.env.local</code> y reinicia el servidor. En producción, créala como variable de entorno cifrada en Cloudflare Pages (Settings → Variables and Secrets).</p>
+          <div className="card-head"><h2>Focos activos (NASA FIRMS)</h2></div>
+          <p className="muted" role="status">La capa de focos activos no está disponible. Puedes consultar las detecciones en <a href="https://firms.modaps.eosdis.nasa.gov/map/" target="_blank" rel="noreferrer">NASA FIRMS</a>.</p>
         </section>
       )}
       {st.fires && !firms.noKey && (

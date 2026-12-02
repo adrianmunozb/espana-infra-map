@@ -214,15 +214,6 @@ export async function loadIeo(): Promise<IeoData> {
   return r.json();
 }
 
-// Webcams públicas que enfocan a la laguna (se enlazan, no se incrustan).
-export interface Webcam { name: string; view: string; lon: number; lat: number; url: string; host: string }
-export const MM_WEBCAMS: Webcam[] = [
-  { name: 'Lo Pagán', view: 'Orilla norte, junto a las encañizadas y las salinas', lon: -0.7868, lat: 37.8185, url: 'https://www.windfinder.com/webcams/mar_menor_lo_pagan', host: 'Windfinder' },
-  { name: 'Veneziola (La Manga)', view: 'Orilla de la laguna en el extremo norte de La Manga', lon: -0.7395, lat: 37.7545, url: 'https://www.mangolinkworld.com/webcams/beaches/beach-la-manga.html', host: 'webcam.lamanga.travel vía Mangolink' },
-  { name: 'Playa de Los Narejos', view: 'Ribera oeste, con Los Alcázares y La Manga al fondo', lon: -0.8355, lat: 37.7615, url: 'https://www.mangolinkworld.com/webcams/beaches/los-alcazares-beach.html', host: 'Mangolink' },
-  { name: 'Los Narejos · Spinosa', view: 'Lámina de agua frente a Los Alcázares (centro de kitesurf)', lon: -0.8372, lat: 37.7565, url: 'https://windy.com/webcams/1793886340', host: 'Windy' },
-];
-
 export const IEO_SOURCE = {
   name: 'IEO-CSIC · Proyecto BELICH, informes de seguimiento del Mar Menor (MITECO)',
   url: 'https://belich.ieo.csic.es/publicaciones/',

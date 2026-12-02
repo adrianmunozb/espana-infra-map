@@ -1,8 +1,9 @@
+import { MAP_LOCALE, markButtonContainer } from './ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Map as MapGL, Source, Layer, Marker, type MapRef } from '@vis.gl/react-maplibre';
+import { Map as MapGL, Source, Layer, Marker, NavigationControl, type MapRef } from '@vis.gl/react-maplibre';
 import type { StyleSpecification } from 'maplibre-gl';
-import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
-import { MM_WEBCAMS, loadIeo, loadSat, satImage, type IeoData, type IeoPoint, type Point, type SatData, type SatVar, type Webcam, type ZoneKey } from './data';
+import type { FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
+import { loadIeo, loadSat, satImage, type IeoData, type IeoPoint, type Point, type SatData, type SatVar, type ZoneKey } from './data';
 import { loadRisk, riskLevel, type RiskDay, type RiskLevel } from './anoxia';
 import { LineChart, Sparkline, fmt } from './charts';
 import { riskWindow, zoneHistory, zoneLights, zoneSeries, type Light } from './mmStats';
@@ -24,7 +25,6 @@ const PNOA: StyleSpecification = {
   sky: { 'sky-color': '#0a1c2e', 'horizon-color': '#1d4f6e', 'fog-color': '#0a1c2e', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.4 },
 };
 
-const PAD = () => (window.innerWidth > 1100 ? { left: 470, top: 20, right: 20, bottom: 20 } : { left: 0, top: 0, right: 0, bottom: 0 });
 const VIEW = { longitude: -0.79, latitude: 37.725, zoom: 10.9, pitch: 0, bearing: 0 };
 const ZONE_ORDER: ZoneKey[] = ['norte', 'centro', 'albujon', 'sur'];
 const ZONE_HINT: Record<ZoneKey, string> = {
@@ -75,29 +75,6 @@ function zoneBounds(g: Polygon | MultiPolygon): [[number, number], [number, numb
 }
 
 /** Silueta SVG de la laguna, proyectada desde el GeoJSON real. */
-function LagoonGlyph({ lagoon }: { lagoon: Feature<Polygon> | undefined }) {
-  const d = useMemo(() => {
-    if (!lagoon) return '';
-    const ring = lagoon.geometry.coordinates[0];
-    const xs = ring.map((c) => c[0]), ys = ring.map((c) => c[1]);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const k = Math.cos((37.7 * Math.PI) / 180);
-    const W = 120, H = 150, s = Math.min(W / ((x1 - x0) * k), H / (y1 - y0));
-    const step = Math.max(1, Math.floor(ring.length / 400));
-    return lagoon.geometry.coordinates.map((r) => r.filter((_, i) => i % step === 0).map((c, i) => `${i ? 'L' : 'M'}${(((c[0] - x0) * k) * s + 5).toFixed(1)},${((y1 - c[1]) * s + 5).toFixed(1)}`).join('') + 'Z').join('');
-  }, [lagoon]);
-  return (
-    <svg className="lagoon-glyph" viewBox="0 0 130 160" aria-hidden>
-      <defs>
-        <linearGradient id="lg-water" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7ff5e8" /><stop offset="0.5" stopColor="#25b6c8" /><stop offset="1" stopColor="#0d5e8a" />
-        </linearGradient>
-      </defs>
-      <path d={d} fill="url(#lg-water)" fillRule="evenodd" />
-      <path d={d} fill="none" stroke="#c9fffb" strokeWidth="1" className="lg-shore" fillRule="evenodd" />
-    </svg>
-  );
-}
 
 export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () => void }) {
   const ref = useRef<MapRef>(null);
@@ -107,13 +84,13 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
   const [idx, setIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [zone, setZone] = useState<ZoneKey | null>(null);
-  const [cam, setCam] = useState<Webcam | null>(null);
   const [tilt, setTilt] = useState(false);
   const [tab, setTab] = useState<Tab>('estado');
+  const [showData, setShowData] = useState(false);
   const [ieo, setIeo] = useState<IeoData | null>(null);
   const [risk, setRisk] = useState<RiskDay[] | null>(null);
   const [riskErr, setRiskErr] = useState<string | null>(null);
-  const lagoon = geo.features.find((f) => f.properties?.kind === 'lagoon') as Feature<Polygon> | undefined;
+  const lagoon = geo.features.find((f) => f.properties?.kind === 'lagoon');
   const area = lagoon?.properties?.areaKm2 as number | undefined;
 
   useEffect(() => {
@@ -131,10 +108,10 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
 
   // Reproducción automática de la serie
   useEffect(() => {
-    if (!playing || !scenes.length) return;
+    if (!playing || v === 'none' || tab !== 'satelite' || !scenes.length) return;
     const t = setInterval(() => setIdx((i) => (i + 1) % scenes.length), 900);
     return () => clearInterval(t);
-  }, [playing, scenes.length]);
+  }, [playing, scenes.length, tab, v]);
 
   // Precarga de las imágenes vecinas para que la animación no parpadee
   useEffect(() => {
@@ -163,23 +140,21 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
   const overview = (duration = 1800) => {
     const m = ref.current?.getMap();
     if (!m) return;
-    const p = PAD();
     m.fitBounds([[-0.885, 37.632], [-0.715, 37.835]], {
-      padding: { left: p.left + 30, top: 30, right: 90, bottom: 30 }, pitch: tilt ? 50 : 0, bearing: tilt ? -18 : 0, duration, essential: true,
+      padding: 36, pitch: tilt ? 50 : 0, bearing: tilt ? -18 : 0, duration,
     });
   };
 
-  // Al cargar, el mapa aún se reajusta (tamaño, estilos) y eso corta la animación inicial:
-  // se lanza un instante después.
-  const onLoad = () => { setTimeout(() => overview(2200), 250); };
+  const onLoad = () => overview(0);
 
   const focusZone = (k: ZoneKey) => {
     if (!sat) return;
     const same = zone === k;
     setZone(same ? null : k);
     const m = ref.current?.getMap();
+    if (window.matchMedia('(max-width: 760px)').matches) setShowData(false);
     if (same) overview(1400);
-    else m?.fitBounds(zoneBounds(sat.zones[k].geometry), { padding: { ...PAD(), top: 60, bottom: 60, right: 60, left: PAD().left + 40 }, duration: 1400, maxZoom: 13 });
+    else m?.fitBounds(zoneBounds(sat.zones[k].geometry), { padding: 42, duration: 1400, maxZoom: 13 });
   };
 
   const step = (d: number) => { setPlaying(false); setIdx((i) => Math.min(scenes.length - 1, Math.max(0, i + d))); };
@@ -210,9 +185,19 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
   const years = scenes.length ? `${scenes[0].date.slice(0, 4)}–${scenes.at(-1)!.date.slice(0, 4)}` : '—';
 
   return (
-    <div className="mm">
+    <div className="mm" data-workspace={showData ? 'datos' : 'mapa'}>
+      <header className="mm-header">
+        <h1>Mar Menor</h1>
+        <button className="back" onClick={onBack}><span aria-hidden>←</span> Mapa de España</button>
+      </header>
+      <nav className="workspace-nav" aria-label="Vistas del Mar Menor">
+        <button aria-pressed={!showData} aria-controls="lagoon-map" onClick={() => setShowData(false)}>Mapa</button>
+        <button aria-pressed={showData} aria-controls="lagoon-data" onClick={() => setShowData(true)}>Datos</button>
+      </nav>
+      <main className="mm-map" id="lagoon-map" aria-label="Mapa del Mar Menor">
       <MapGL ref={ref} initialViewState={VIEW} mapStyle={PNOA} style={{ position: 'absolute', inset: 0 }}
-        onLoad={onLoad} maxPitch={70} attributionControl={{ compact: true }}>
+        onLoad={onLoad} maxPitch={70} locale={MAP_LOCALE} attributionControl={{ compact: true }}>
+        <NavigationControl position="top-left" />
         {sat && scene && v !== 'none' && (
           <Source id="sat" type="image" url={satImage(scene.date, v)} coordinates={sat.corners as [[number, number], [number, number], [number, number], [number, number]]}>
             <Layer id="sat-layer" type="raster" paint={{ 'raster-opacity': 0.92, 'raster-fade-duration': 0, 'raster-resampling': 'linear' }} />
@@ -236,34 +221,29 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
           const [lon, lat] = centers![k];
           const val = scene[sv][k];
           return (
-            <Marker key={k} longitude={lon} latitude={lat} anchor="center" onClick={(e) => { e.originalEvent.stopPropagation(); focusZone(k); }}>
-              <div className={`zone-chip l-${zoneLight(k).light} ${zone === k ? 'on' : ''}`}>
+            <Marker ref={markButtonContainer} key={k} longitude={lon} latitude={lat} anchor="center">
+              <button className={`zone-chip l-${zoneLight(k).light}`} aria-pressed={zone === k} aria-describedby={`zone-state-${k}`} onClick={(e) => { e.stopPropagation(); focusZone(k); }}>
                 <i style={{ background: valColor(val) }} />
                 <span>{sat.zones[k].name}</span>
+                <span className="sr-only" id={`zone-state-${k}`}>{ZONE_STATUS[zoneLight(k).light]}</span>
                 {v !== 'none' && <b>{fmt(val, info.dec)}</b>}
-              </div>
+              </button>
             </Marker>
           );
         })}
-        {MM_WEBCAMS.map((c) => (
-          <Marker key={c.name} longitude={c.lon} latitude={c.lat} anchor="bottom" onClick={(e) => { e.originalEvent.stopPropagation(); setCam(c); }}>
-            <div className={`cam-pin ${cam?.name === c.name ? 'on' : ''}`} title={`Webcam · ${c.name}`}><svg viewBox="0 0 24 24" aria-hidden><path d="M4 7h10a2 2 0 0 1 2 2v1.5l4-2.5v8l-4-2.5V15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" /></svg></div>
-          </Marker>
-        ))}
       </MapGL>
 
-      <div className="mm-vignette" />
+        <div className="mm-controls">
+          <button aria-pressed={tilt} onClick={() => {
+            const next = !tilt;
+            setTilt(next);
+            ref.current?.getMap().easeTo({ pitch: next ? 50 : 0, bearing: next ? -18 : 0, duration: 700 });
+          }}>Vista 3D</button>
+          <button onClick={() => { setZone(null); overview(600); }}>Vista general</button>
+        </div>
+      </main>
 
-      <aside className="mm-panel">
-        <button className="back" onClick={onBack}>← Mapa de España</button>
-        <header className="mm-hero">
-          <LagoonGlyph lagoon={lagoon} />
-          <div>
-            <div className="eyebrow">Región de Murcia · Seguimiento ambiental</div>
-            <h1>Mar Menor</h1>
-            <p>Cómo está el agua de la laguna, zona por zona, medida desde el satélite Sentinel-2 cada mes desde 2018.</p>
-          </div>
-        </header>
+      <aside className="mm-panel" id="lagoon-data" aria-label="Datos del Mar Menor">
 
         <div className="mm-stats">
           <div><b>{area ? fmt(area, 0) : '≈135'}</b><span>km² de laguna</span></div>
@@ -272,26 +252,26 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
           <div><b>{sat?.resolution_m ?? 20}</b><span>m por píxel</span></div>
         </div>
 
-        <nav className="mm-tabs">
+        <nav className="mm-tabs" aria-label="Datos del Mar Menor">
           {([['estado', 'Estado ahora'], ['satelite', 'Satélite'], ['agua', 'Medidas en el agua']] as [Tab, string][]).map(([t, l]) => (
-            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>
+            <button key={t} className={tab === t ? 'on' : ''} aria-pressed={tab === t} onClick={() => { setPlaying(false); setTab(t); }}>{l}</button>
           ))}
         </nav>
 
-        {satErr && <div className="callout">No se han podido cargar los datos de satélite ({satErr}). Ejecuta <code>python pipeline/build_marmenor_sat.py</code>.</div>}
+        {satErr && <div className="callout" role="status">No se pudieron cargar las imágenes de satélite.</div>}
 
         {tab === 'estado' && (
           <>
             <section className={`risk-card l-${riskToday ? RISK_LIGHT[riskLevel(riskToday.score)] : 'verde'}`}>
               <div className="rk-head">
-                <span className="eyebrow">Riesgo de falta de oxígeno · indicador experimental</span>
+                <span className="risk-title">Riesgo de falta de oxígeno · indicador experimental</span>
                 {riskToday ? (
                   <>
                     <b className="rk-level">{riskLevel(riskToday.score)}</b>
                     <div className="rk-bar"><i style={{ width: `${Math.max(3, riskToday.score * 100)}%` }} /></div>
                     <span className="rk-date">{fmtDate(riskToday.date)} · {Math.round(riskToday.score * 100)} / 100</span>
                   </>
-                ) : <span className="muted">{riskErr ? `No se ha podido calcular (${riskErr})` : 'Calculando con la meteorología…'}</span>}
+                ) : <span className="muted" role="status">{riskErr ? 'No hay estimación de riesgo disponible.' : 'Calculando con la meteorología…'}</span>}
               </div>
               {riskToday && (
                 <ul className="rk-drivers">
@@ -336,50 +316,36 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
                   {ZONE_ORDER.map((k) => {
                     const zl = zoneLight(k);
                     return (
-                      <li key={k} className={zone === k ? 'on' : ''} onClick={() => focusZone(k)}>
+                      <li key={k}><button className="zone-action" aria-pressed={zone === k} onClick={() => focusZone(k)}>
                         <i className={`dot l-${zl.light}`} />
-                        <div className="zn">
+                        <span className="zn">
                           <b>{sat.zones[k].name}</b>
                           <span className="zs">{ZONE_STATUS[zl.light]}</span>
-                          {zone === k && <p>{ZONE_HINT[k]}</p>}
-                        </div>
+                          {zone === k && <span className="zone-note">{ZONE_HINT[k]}</span>}
+                        </span>
                         <span className="zv wide">
                           <small>Clorofila {fmt(scene.ndci[k], 2)}{zl.pc != null && ` · p${Math.round(zl.pc * 100)}`}</small>
                           <small>Turbidez {fmt(scene.turb[k], 1, 'FNU')}{zl.pt != null && ` · p${Math.round(zl.pt * 100)}`}</small>
                         </span>
-                      </li>
+                      </button></li>
                     );
                   })}
                 </ul>
                 <p className="src">pXX = percentil: qué parte de las imágenes de esa zona tuvo un valor igual o menor. Verde hasta p60, ámbar hasta p85 y rojo por encima. La fecha se cambia en la pestaña Satélite.</p>
               </section>
             )}
-
-            <section className="cams">
-              <h3>Cámaras en directo</h3>
-              <ul>
-                {MM_WEBCAMS.map((c) => (
-                  <li key={c.name}>
-                    <button onClick={() => { setCam(c); ref.current?.getMap().flyTo({ center: [c.lon, c.lat], zoom: 13, duration: 1400, padding: PAD() }); }}>
-                      <b>{c.name}</b><span>{c.view}</span>
-                    </button>
-                    <a href={c.url} target="_blank" rel="noreferrer">Ver ↗</a>
-                  </li>
-                ))}
-              </ul>
-              <p className="src">Cámaras de terceros; se abren en su web ({[...new Set(MM_WEBCAMS.map((c) => c.host.split(' ')[0]))].join(', ')}).</p>
-            </section>
           </>
         )}
 
         {tab === 'satelite' && (
           <>
-            <nav className="mm-tabs sub">
+            <nav className="mm-tabs sub" aria-label="Capa del satélite">
               {(['ndci', 'turb', 'none'] as const).map((t) => (
-                <button key={t} className={v === t ? 'on' : ''} onClick={() => setV(t)}>{t === 'none' ? 'Sin capa' : VAR_INFO[t].label}</button>
+                <button key={t} className={v === t ? 'on' : ''} aria-pressed={v === t} onClick={() => { setPlaying(false); setV(t); }}>{t === 'none' ? 'Sin capa' : VAR_INFO[t].label}</button>
               ))}
             </nav>
 
+            {!scene && !satErr && <p className="muted" role="status">{sat ? 'No hay imágenes disponibles.' : 'Cargando imágenes de satélite…'}</p>}
             {scene && (
               <section className="sat-time">
                 <div className="sat-date">
@@ -388,10 +354,10 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
                 </div>
                 <div className="sat-ctrl">
                   <button onClick={() => step(-1)} disabled={idx === 0} aria-label="Imagen anterior">‹</button>
-                  <button className="play" onClick={() => setPlaying((p) => !p)}>{playing ? '❚❚ Pausa' : '▶ Reproducir'}</button>
+                  <button className="play" disabled={v === 'none' || scenes.length < 2} onClick={() => setPlaying((p) => !p)}>{playing ? 'Pausar' : 'Reproducir'}</button>
                   <button onClick={() => step(1)} disabled={idx === scenes.length - 1} aria-label="Imagen siguiente">›</button>
                 </div>
-                <input type="range" min={0} max={scenes.length - 1} value={idx} onChange={(e) => { setPlaying(false); setIdx(Number(e.target.value)); }} aria-label="Fecha de la imagen" />
+                <input type="range" min={0} max={scenes.length - 1} value={idx} onChange={(e) => { setPlaying(false); setIdx(Number(e.target.value)); }} aria-label="Fecha de la imagen" aria-valuetext={fmtDate(scene.date)} />
                 <div className="sat-years"><span>{scenes[0].date.slice(0, 4)}</span><span>{scenes.at(-1)!.date.slice(0, 4)}</span></div>
               </section>
             )}
@@ -417,12 +383,12 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
                     const lag = scene[sv].laguna;
                     const diff = val != null && lag != null ? val - lag : null;
                     return (
-                      <li key={k} className={`spark-row ${zone === k ? 'on' : ''}`} onClick={() => focusZone(k)}>
+                      <li key={k}><button className="zone-action spark-row" aria-pressed={zone === k} onClick={() => focusZone(k)}>
                         <i style={{ background: valColor(val) }} />
-                        <div className="zn"><b>{sat.zones[k].name}</b></div>
+                        <span className="zn"><b>{sat.zones[k].name}</b></span>
                         <span className="zv">{fmt(val, info.dec)}<small>{diff == null ? '' : `${diff >= 0 ? '+' : ''}${fmt(diff, info.dec)} vs laguna`}</small></span>
                         <Sparkline points={series(k)} color="#5ee6d6" />
-                      </li>
+                      </button></li>
                     );
                   })}
                 </ul>
@@ -444,7 +410,7 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
           </>
         )}
 
-        {tab === 'agua' && !ieo && <p className="muted">{riskErr ? `No se han podido cargar las medidas del IEO (${riskErr}).` : 'Cargando medidas…'}</p>}
+        {tab === 'agua' && !ieo && <p className="muted" role="status">{riskErr ? 'No se pudieron cargar las medidas del IEO.' : 'Cargando medidas…'}</p>}
 
         {tab === 'agua' && ieo && (
           <>
@@ -485,21 +451,7 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
         )}
       </aside>
 
-      {cam && (
-        <div className="poi-card cam-card">
-          <button onClick={() => setCam(null)} aria-label="Cerrar">×</button>
-          <span className="eyebrow">Webcam en directo</span>
-          <h4>{cam.name}</h4>
-          <p>{cam.view}.</p>
-          <a className="cam-go" href={cam.url} target="_blank" rel="noreferrer">Abrir la cámara ↗</a>
-          <small>Emitida por {cam.host}. Se abre en una pestaña nueva.</small>
-        </div>
-      )}
 
-      <div className="mm-controls">
-        <button className={tilt ? 'on' : ''} onClick={() => { const t = !tilt; setTilt(t); ref.current?.getMap().easeTo({ pitch: t ? 50 : 0, bearing: t ? -18 : 0, duration: 1200, padding: PAD() }); }}>{tilt ? '▭ Vista plana' : '⛰ Vista 3D'}</button>
-        <button onClick={() => { setZone(null); setCam(null); overview(); }}>⌂ Vista general</button>
-      </div>
     </div>
   );
 }

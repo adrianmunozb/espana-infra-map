@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FeatureCollection } from 'geojson';
 import { AENA_SOURCE, AIRPORTS, GROUPS, PORTS, loadAll, type Indicator, type Point } from './data';
 import { ALL_OFF, FOREST_OFF, MapView, PLANT_COLORS, ROAD_CLASSES, VOLTAGE_STOPS, type Choropleth, type InfraLayers } from './MapView';
+import { CoverageLegend, CoverageMenu, CoveragePanel, useCoverage, type Municipality, type CoverageMap, type CoverageMetric } from './Connectivity';
 import { MarMenor } from './MarMenor';
-import { MenuSection, Toggle } from './ui';
+import { Chevron, MenuSection, Toggle } from './ui';
 import { ForestLegend, ForestMenu, ForestPanel, FOREST_DEFAULT, type ForestState } from './Forest';
 import { firesGeo, useFirms } from './fires';
 import { AguaLegend, AguaMenu, AguaPanel, WATER_DEFAULT, embalsesGeo, focusFor, loadEmbalses, type ColorBy, type EmbalsesData, type WaterLayers, type WaterMapProps } from './Agua';
 import { LineChart, RAMP, Sparkline, fmt } from './charts';
 import { POLL_MS, useRenfeLive } from './trains';
 import { DGT_POLL_MS, INC_CATS, incidentsGeo, useDgt, type IncCat } from './dgt';
+import { FREIGHT_COLORS, FREIGHT_CORRIDORS, FREIGHT_LABELS, FREIGHT_NODES, FREIGHT_SOURCES } from './freight';
 
 type Loaded = Awaited<ReturnType<typeof loadAll>>;
-type Section = 'economia' | 'infra' | 'energia' | 'bosques' | 'agua' | 'mar-menor';
+type Section = 'economia' | 'transportes' | 'energia' | 'bosques' | 'agua' | 'conectividad' | 'mar-menor';
 
 const MOB_COLORS: Record<string, string> = {
   'Alta velocidad': '#ff6fa3', 'Tren larga distancia': '#ffb454', 'Tren media distancia': '#ffd98a',
@@ -20,12 +22,29 @@ const MOB_COLORS: Record<string, string> = {
   'Autobús urbano': '#9aa6bf', 'Autobús interurbano': '#c3cbe0',
 };
 
-const PRESETS: { id: string; label: string; icon: string; layers: Partial<InfraLayers> }[] = [
-  { id: 'trenes', label: 'Solo trenes', icon: '🚆', layers: { hsr: true, railNet: true, transit: true, liveC: true, liveLD: true } },
-  { id: 'carreteras', label: 'Solo carreteras', icon: '🛣️', layers: { traffic: true, motorway: true, trunk: true, primary: true, secondary: true, tertiary: true, minor: true, track: true } },
-  { id: 'aire-mar', label: 'Aeropuertos y puertos', icon: '✈️', layers: { airports: true, ports: true } },
-  { id: 'electrica', label: 'Red eléctrica', icon: '⚡', layers: { powerLines: true, substations: true, plants: true } },
-  { id: 'todo', label: 'Todo junto', icon: '🗺️', layers: { hsr: true, railNet: true, motorway: true, trunk: true, primary: true, airports: true, ports: true, powerLines: true, liveLD: true } },
+const SECTIONS: { id: Section; label: string; compact?: string }[] = [
+  { id: 'transportes', label: 'Transportes' },
+  { id: 'energia', label: 'Energía' },
+  { id: 'conectividad', label: 'Conectividad digital', compact: 'Conectividad' },
+  { id: 'economia', label: 'Economía' },
+  { id: 'bosques', label: 'Bosques e incendios', compact: 'Bosques' },
+  { id: 'agua', label: 'Agua' },
+  { id: 'mar-menor', label: 'Mar Menor' },
+];
+
+const WORKSPACE_VIEWS = [
+  { id: 'mapa', label: 'Mapa' },
+  { id: 'capas', label: 'Capas' },
+  { id: 'datos', label: 'Datos' },
+] as const;
+
+const PRESETS: { id: string; label: string; layers: Partial<InfraLayers> }[] = [
+  { id: 'trenes', label: 'Solo trenes', layers: { hsr: true, railNet: true, transit: true, liveC: true, liveLD: true } },
+  { id: 'carreteras', label: 'Solo carreteras', layers: { traffic: true, motorway: true, trunk: true, primary: true, secondary: true, tertiary: true, minor: true, track: true } },
+  { id: 'aire-mar', label: 'Aeropuertos y puertos', layers: { airports: true, ports: true } },
+  { id: 'mercancias', label: 'Logística y mercancías', layers: { freight: true, railNet: true, motorway: true } },
+  { id: 'electrica', label: 'Red eléctrica', layers: { powerLines: true, substations: true, plants: true } },
+  { id: 'todo', label: 'Todo junto', layers: { hsr: true, railNet: true, motorway: true, trunk: true, primary: true, airports: true, ports: true, freight: true, powerLines: true, liveLD: true } },
 ];
 
 function latest(series: Record<string, Point[]>) {
@@ -45,7 +64,7 @@ function rangeOf(vals: Record<string, number>): [number, number] {
 function useSection(): [Section, (s: Section) => void] {
   const read = () => {
     const h = location.hash.slice(1);
-    return (['economia', 'infra', 'energia', 'bosques', 'agua', 'mar-menor'].includes(h) ? h : 'infra') as Section;
+    return SECTIONS.find(({ id }) => id === h)?.id ?? 'transportes';
   };
   const [s, setS] = useState<Section>(read);
   useEffect(() => {
@@ -60,12 +79,28 @@ export default function App() {
   const [data, setData] = useState<Loaded | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [section, setSection] = useSection();
+  const [workspace, setWorkspace] = useState<(typeof WORKSPACE_VIEWS)[number]['id']>('mapa');
+  const [backSection, setBackSection] = useState<Exclude<Section, 'mar-menor'>>('transportes');
   const [indId, setIndId] = useState('pibpc');
   const [infraColor, setInfraColor] = useState<string>('none');
   const [energyColor, setEnergyColor] = useState<string>('renov');
   const [sel, setSel] = useState<string | null>(null);
+  const [coverageMetric, setCoverageMetric] = useState<CoverageMetric>('ftth');
+  const [selectedMunicipality, setSelectedMunicipality] = useState<string | null>(null);
+  const [coverageFocus, setCoverageFocus] = useState<CoverageMap['focus']>(null);
+  const coverage = useCoverage(section === 'conectividad');
+  const selectMunicipality = useCallback((code: string) => {
+    setSelectedMunicipality(code);
+    setWorkspace('datos');
+  }, []);
+  const coverageMap = useMemo<CoverageMap | null>(() => section === 'conectividad' ? {
+    data: coverage.data, metric: coverageMetric, selected: selectedMunicipality, focus: coverageFocus, onPick: selectMunicipality,
+  } : null, [section, coverage.data, coverageMetric, selectedMunicipality, coverageFocus, selectMunicipality]);
+  const layersPanel = useRef<HTMLElement>(null);
+  const dataPanel = useRef<HTMLElement>(null);
   const [layers, setLayers] = useState<InfraLayers>({ ...ALL_OFF, ...PRESETS[0].layers });
   const [preset, setPreset] = useState<string | null>('trenes');
+  const [freightSelection, setFreightSelection] = useState<string | null>(null);
   const [mobSel, setMobSel] = useState<string[]>(['Alta velocidad', 'Tren larga distancia', 'Avión (interior)']);
 
   useEffect(() => { loadAll().then(setData).catch((e) => setErr(String(e))); }, []);
@@ -75,23 +110,41 @@ export default function App() {
     if (section === 'economia') return { ...ALL_OFF, places: false };
     if (section === 'energia') return { ...ALL_OFF, powerLines: true, substations: true, plants: true };
     if (section === 'bosques') return { ...ALL_OFF, places: layers.places };
-    if (section === 'agua') return { ...ALL_OFF, places: layers.places };
+    if (section === 'agua' || section === 'conectividad') return { ...ALL_OFF, places: layers.places };
     return layers;
   }, [section, layers]);
   // Agua: embalses (MITECO) se cargan aparte para no frenar el arranque
   const [emb, setEmb] = useState<EmbalsesData | null>(null);
-  useEffect(() => { if (section === 'agua' && !emb) loadEmbalses().then(setEmb); }, [section, emb]);
+  const [embLoaded, setEmbLoaded] = useState(false);
+  useEffect(() => {
+    if (section !== 'agua' || embLoaded) return;
+    let active = true;
+    loadEmbalses().then((result) => {
+      if (active) { setEmb(result); setEmbLoaded(true); }
+    }).catch(() => { if (active) setEmbLoaded(true); });
+    return () => { active = false; };
+  }, [section, embLoaded]);
   const [wLayers, setWLayers] = useState<WaterLayers>(WATER_DEFAULT);
   const [colorBy, setColorBy] = useState<ColorBy>('pct');
   const [cuenca, setCuenca] = useState<string | null>(null);
   const [embSel, setEmbSel] = useState<string | null>(null);
+  useEffect(() => {
+    if (layersPanel.current) layersPanel.current.scrollTop = 0;
+  }, [section]);
+  useEffect(() => {
+    if (dataPanel.current) dataPanel.current.scrollTop = 0;
+  }, [section, sel, embSel, cuenca, selectedMunicipality]);
+
   const embPoints = useMemo(() => emb ? embalsesGeo(emb, colorBy, cuenca) : null, [emb, colorBy, cuenca]);
   const waterFocus = useMemo(() => focusFor(emb, embSel, cuenca), [emb, embSel, cuenca]);
   const waterView = useMemo<WaterMapProps | null>(() => section !== 'agua' || !embPoints ? null : {
-    layers: wLayers, points: embPoints, selected: embSel, focus: waterFocus, onPick: (id) => setEmbSel((s) => (s === id ? null : id)),
+    layers: wLayers, points: embPoints, selected: embSel, focus: waterFocus, onPick: (id) => {
+      setEmbSel((s) => (s === id ? null : id));
+      setWorkspace('datos');
+    },
   }, [section, wLayers, embPoints, embSel, waterFocus]);
-  const live = useRenfeLive(section === 'infra' && (layers.liveC || layers.liveLD));
-  const dgt = useDgt(section === 'infra' && layers.traffic);
+  const live = useRenfeLive(section === 'transportes' && (layers.liveC || layers.liveLD));
+  const dgt = useDgt(section === 'transportes' && layers.traffic);
   const [incOn, setIncOn] = useState<Record<IncCat, boolean>>({ retencion: true, accidente: true, corte: true, meteo: true, obstaculo: true, obras: true, otros: false });
   const [forest, setForest] = useState<ForestState>(FOREST_DEFAULT);
   const firms = useFirms(section === 'bosques' && forest.fires);
@@ -110,7 +163,7 @@ export default function App() {
     if (!data) return null;
     let series: Record<string, Point[]> | undefined, decimals = 1, unit = '';
     if (section === 'economia' && econInd) ({ series } = econInd), decimals = econInd.decimals, unit = econInd.unit;
-    if (section === 'infra' && infraInd) ({ series } = infraInd), decimals = infraInd.decimals, unit = infraInd.unit;
+    if (section === 'transportes' && infraInd) ({ series } = infraInd), decimals = infraInd.decimals, unit = infraInd.unit;
     if (section === 'energia' && data.ree && energyColor !== 'none') {
       series = energyColor === 'renov' ? data.ree.renewableShare : data.ree.generation;
       decimals = energyColor === 'renov' ? 1 : 0; unit = energyColor === 'renov' ? '%' : 'GWh';
@@ -123,73 +176,115 @@ export default function App() {
   const toggle = useCallback((k: keyof InfraLayers) => { setPreset(null); setLayers((l) => ({ ...l, [k]: !l[k] })); }, []);
   const applyPreset = (id: string) => { const p = PRESETS.find((x) => x.id === id)!; setPreset(id); setLayers({ ...ALL_OFF, places: layers.places, ...p.layers }); };
 
-  if (err) return <div className="splash">No se pudieron cargar los datos: {err}</div>;
-  if (!data) return <div className="splash"><div className="loader" />Cargando datos del INE…</div>;
+  if (err) return <main className="splash"><h1>No se pudo cargar el mapa</h1><p role="alert">{err}</p><button className="back" onClick={() => location.reload()}>Volver a intentar</button></main>;
+  if (!data) return <main className="splash" role="status"><div className="loader" aria-hidden />Cargando mapa y datos…</main>;
 
   if (section === 'mar-menor') {
-    return <MarMenor geo={data.marmenor as FeatureCollection} onBack={() => setSection('infra')} />;
+    return <MarMenor geo={data.marmenor as FeatureCollection} onBack={() => setSection(backSection)} />;
   }
 
+  const openMarMenor = () => { setBackSection(section); setSection('mar-menor'); };
+  const showCommunity = (code: string | null) => {
+    setSel(code);
+    if (code && (section === 'transportes' || section === 'energia' || section === 'economia')) setWorkspace('datos');
+  };
+  const locateMunicipality = (municipality: Municipality, view: 'mapa' | 'datos') => {
+    setSelectedMunicipality(municipality.code);
+    setCoverageFocus({ bounds: municipality.bounds });
+    setWorkspace(view);
+  };
+  const hasInfraLayers = Object.entries(layers).some(([key, enabled]) => key !== 'places' && enabled);
+  const hasInfraLegend = section === 'transportes' && Object.entries(layers).some(([key, enabled]) =>
+    key !== 'places' && enabled && (key !== 'traffic' || Object.values(incOn).some(Boolean)));
+  const hasForestLegend = section === 'bosques' && (forest.fires || forest.fwi || forest.fuel || forest.burnt);
+  const hasWaterLegend = section === 'agua' && (wLayers.embalses || wLayers.rivers || wLayers.streams || wLayers.canals || wLayers.lakes || wLayers.hydro);
+  const hasLegend = !!coverageMap || !!choropleth || hasInfraLegend || hasForestLegend || hasWaterLegend || section === 'energia';
+
   return (
-    <div className="app">
+    <div className="app" data-workspace={workspace}>
       <header className="top">
         <div className="brand">
           <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden><circle cx="16" cy="16" r="14" fill="none" stroke="#5cc8a8" strokeWidth="2" /><path d="M5 19 L12 12 L18 17 L27 9" stroke="#ff6fa3" strokeWidth="2.4" fill="none" strokeLinecap="round" /><circle cx="12" cy="12" r="2.2" fill="#ffcf7a" /><circle cx="18" cy="17" r="2.2" fill="#ffcf7a" /></svg>
-          <div><b>España en Red</b><span>Infraestructuras, energía y economía</span></div>
+          <h1>España en Red</h1>
         </div>
-        <nav className="sections">
-          {([['infra', 'Infraestructuras'], ['energia', 'Energía'], ['economia', 'Economía'], ['bosques', 'Bosques e incendios'], ['agua', 'Agua']] as [Section, string][]).map(([s, l]) => (
-            <button key={s} className={`tab ${section === s ? 'on' : ''}`} onClick={() => { setSel(null); setSection(s); }}>{l}</button>
+        <nav className="sections" aria-label="Secciones">
+          {SECTIONS.map(({ id, label, compact }) => (
+            <a key={id} href={`#${id}`} className="tab" aria-current={section === id ? 'page' : undefined}
+              onClick={() => {
+                if (id === 'mar-menor') setBackSection(section);
+                else { setSel(null); setWorkspace('mapa'); }
+              }}>
+              {compact ? <><span className="tab-full">{label}</span><span className="tab-compact">{compact}</span></> : label}
+            </a>
           ))}
-          <button className="tab mm-tab" onClick={() => setSection('mar-menor')}><span className="dot" />Mar Menor</button>
         </nav>
-        {section === 'infra' && (
-          <div className="presets">
-            {PRESETS.map((p) => (
-              <button key={p.id} className={preset === p.id ? 'on' : ''} onClick={() => applyPreset(p.id)}><span>{p.icon}</span>{p.label}</button>
-            ))}
-            <button onClick={() => setSection('agua')}><span>💧</span>Ríos y embalses</button>
-          </div>
-        )}
       </header>
 
-      <aside className="side">
-        {section === 'infra' && <InfraMenu layers={layers} toggle={toggle} infraColor={infraColor} setInfraColor={setInfraColor} inds={data.ine.indicators.filter((i) => i.group === 'infraestructura')} live={live} dgt={dgt} incOn={incOn} setIncOn={setIncOn} />}
+      <nav className="workspace-nav" aria-label="Vistas">
+        {WORKSPACE_VIEWS.map(({ id, label }) => (
+          <button key={id} type="button" aria-pressed={workspace === id} aria-controls={`workspace-${id}`} onClick={() => setWorkspace(id)}>{label}</button>
+        ))}
+      </nav>
+
+      <aside className="side" ref={layersPanel} id="workspace-capas" aria-labelledby="layers-title">
+        <h2 className="pane-title" id="layers-title">{section === 'economia' ? 'Indicadores' : 'Capas'}</h2>
+        {section === 'transportes' && (
+          <label className="preset-picker">Vista de transportes
+            <select value={preset ?? ''} onChange={(e) => applyPreset(e.target.value)}>
+              {preset == null && <option value="" disabled>Personalizada</option>}
+              {PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+          </label>
+        )}
+        {section === 'transportes' && <InfraMenu layers={layers} toggle={toggle} infraColor={infraColor} setInfraColor={setInfraColor} inds={data.ine.indicators.filter((i) => i.group === 'infraestructura')} live={live} dgt={dgt} incOn={incOn} setIncOn={setIncOn} />}
         {section === 'economia' && <EconMenu inds={data.ine.indicators.filter((i) => i.group !== 'infraestructura')} indId={indId} setIndId={setIndId} />}
         {section === 'energia' && <EnergyMenu color={energyColor} setColor={setEnergyColor} hasRee={!!data.ree} />}
         {section === 'bosques' && <ForestMenu st={forest} set={setForest} firms={firms} nFires={fireFc.features.length} />}
+        {section === 'conectividad' && <CoverageMenu data={coverage.data} metric={coverageMetric} setMetric={setCoverageMetric} onLocate={(municipality) => locateMunicipality(municipality, 'mapa')} />}
         {section === 'agua' && <AguaMenu layers={wLayers} setLayers={setWLayers} colorBy={colorBy} setColorBy={setColorBy} cuenca={cuenca} setCuenca={(c) => { setEmbSel(null); setCuenca(c); }} data={emb} />}
       </aside>
 
-      <main className="center">
+      <main className="center" id="workspace-mapa" aria-label="Mapa de España">
         <MapView ccaaGeo={data.ccaaGeo} hsr={data.hsr} mask={data.mask} choropleth={choropleth} layers={effLayers}
-          trains={live.trains} incidents={incGeo} forest={forestView} water={waterView} selected={sel} onSelect={setSel} onOpenMarMenor={() => setSection('mar-menor')} />
-        {choropleth && (
-          <div className="legend">
-            <div className="legend-title">{section === 'economia' ? econInd?.label : section === 'infra' ? infraInd?.label : energyColor === 'renov' ? `Generación renovable ${data.ree?.year}` : `Generación eléctrica ${data.ree?.year}`} <span>({choropleth.unit})</span></div>
-            <div className="legend-bar" style={{ background: `linear-gradient(90deg, ${RAMP.join(',')})` }} />
-            <div className="legend-ticks"><span>{fmt(choropleth.range[0], choropleth.decimals)}</span><span>{fmt(choropleth.range[1], choropleth.decimals)}</span></div>
+          transport={section === 'transportes'} regionNames={names}
+          freightSelection={freightSelection} onFreightPick={(id) => { setFreightSelection(id); setWorkspace('datos'); }}
+          trains={live.trains} incidents={incGeo} forest={forestView} water={waterView} coverage={coverageMap} selected={sel} onSelect={showCommunity} onOpenMarMenor={openMarMenor} />
+        {hasLegend && <details className="map-key">
+          <summary>Leyenda <Chevron /></summary>
+          <div className="map-key-body">
+            {choropleth && (
+              <div className="legend">
+                  <div className="legend-title">{section === 'economia' ? econInd?.label : section === 'transportes' ? infraInd?.label : energyColor === 'renov' ? `Generación renovable ${data.ree?.year}` : `Generación eléctrica ${data.ree?.year}`} <span>({choropleth.unit})</span></div>
+                  <div className="legend-bar" style={{ background: `linear-gradient(90deg, ${RAMP.join(',')})` }} />
+                  <div className="legend-ticks"><span>{fmt(choropleth.range[0], choropleth.decimals)}</span><span>{fmt(choropleth.range[1], choropleth.decimals)}</span></div>
+              </div>
+              )}
+            {coverageMap && <CoverageLegend metric={coverageMetric} />}
+            {hasInfraLegend && <InfraLegend layers={layers} incOn={incOn} />}
+            {section === 'transportes' && <PowerLegend layers={layers} />}
+            {section === 'energia' && <PowerLegend layers={effLayers} />}
+            {hasForestLegend && <ForestLegend st={forest} />}
+            {hasWaterLegend && <AguaLegend colorBy={colorBy} layers={wLayers} />}
           </div>
-        )}
-        {section === 'infra' && <InfraLegend layers={layers} />}
-        {section === 'infra' && layers.powerLines && <PowerLegend />}
-        {section === 'energia' && <PowerLegend />}
-        {section === 'bosques' && <ForestLegend st={forest} />}
-        {section === 'agua' && wLayers.embalses && <AguaLegend colorBy={colorBy} />}
+        </details>}
       </main>
 
-      <aside className="panel">
+      <aside className="panel" ref={dataPanel} id="workspace-datos" aria-labelledby="data-title">
+        <h2 className="pane-title" id="data-title">Datos</h2>
         {section === 'economia' && econInd && (sel
-          ? <RegionPanel code={sel} name={names[sel]} inds={data.ine.indicators.filter((i) => i.group !== 'infraestructura')} current={econInd} onClose={() => setSel(null)} onPick={setIndId} />
+          ? <RegionPanel code={sel} name={names[sel]} inds={data.ine.indicators.filter((i) => i.group !== 'infraestructura')} current={econInd} onOpenMarMenor={openMarMenor} onClose={() => setSel(null)} onPick={setIndId} />
           : <RankingCard ind={econInd} names={names} onSel={setSel} />)}
-        {section === 'infra' && <InfraPanel data={data} layers={layers} live={live} dgt={dgt} incOn={incOn} names={names} mobSel={mobSel} setMobSel={setMobSel} onSel={setSel} sel={sel} />}
+        {section === 'transportes' && layers.freight && <FreightPanel selected={freightSelection} onSelect={setFreightSelection} visible={workspace} />}
+        {section === 'transportes' && <InfraPanel data={data} layers={layers} live={live} dgt={dgt} incOn={incOn} names={names} mobSel={mobSel} setMobSel={setMobSel} onSel={setSel} sel={sel} onOpenMarMenor={openMarMenor} />}
         {section === 'energia' && <EnergyPanel data={data} names={names} sel={sel} onSel={setSel} />}
         {section === 'bosques' && <ForestPanel st={forest} firms={firms} fires={fireFc} ccaaGeo={data.ccaaGeo} names={names} />}
-        {section === 'agua' && <AguaPanel data={emb} cuenca={cuenca} setCuenca={(c) => { setEmbSel(null); setCuenca(c); }} selected={embSel} setSelected={setEmbSel} />}
-        <button className="mm-cta" onClick={() => setSection('mar-menor')}>
-          <span className="eyebrow">Especial</span><b>Mar Menor</b>
-          <span>Calidad del agua por satélite, zona a zona, y cámaras en directo →</span>
-        </button>
+        {section === 'conectividad' && <CoveragePanel coverage={coverage} metric={coverageMetric}
+          selected={selectedMunicipality ? coverage.data?.byCode.get(selectedMunicipality) : undefined}
+          onPick={(municipality) => locateMunicipality(municipality, 'datos')} onClear={() => { setSelectedMunicipality(null); setCoverageFocus(null); }} />}
+        {section === 'agua' && <AguaPanel loading={!embLoaded} data={emb} cuenca={cuenca} setCuenca={(c) => { setEmbSel(null); setCuenca(c); }} selected={embSel} setSelected={setEmbSel} />}
+        {section === 'bosques' && !hasForestLegend && <p className="empty">Activa una capa de bosques e incendios.</p>}
+        {section === 'transportes' && !sel && !hasInfraLayers &&
+          <p className="empty">Activa una capa o selecciona una comunidad en el mapa.</p>}
       </aside>
     </div>
   );
@@ -206,20 +301,23 @@ function InfraMenu({ layers: L, toggle, infraColor, setInfraColor, inds, live, d
   const nC = live.trains.filter((t) => t.kind === 'C').length, nLD = live.trains.filter((t) => t.kind === 'LD').length;
   return (
     <>
-      <MenuSection title="Ferrocarril" icon="🚆">
-        <Toggle on={L.liveLD} onClick={() => toggle('liveLD')} color="#ff6fa3" label="Trenes en circulación · LD, MD y AV" hint={L.liveLD ? `${nLD} trenes ahora mismo` : 'Tiempo real (Renfe)'} />
-        <Toggle on={L.liveC} onClick={() => toggle('liveC')} color="#5ee6d6" label="Trenes en circulación · Cercanías" hint={L.liveC ? `${nC} trenes ahora mismo` : 'Tiempo real (Renfe)'} />
+      <div className="msec">
+        <Toggle on={L.freight} onClick={() => toggle('freight')} color={FREIGHT_COLORS.terminal} dashed label="Logística y mercancías" />
+      </div>
+      <MenuSection title="Ferrocarril">
+        <Toggle on={L.liveLD} onClick={() => toggle('liveLD')} color="#ff6fa3" label="Larga y media distancia" hint={L.liveLD && live.updated ? `${nLD} trenes` : undefined} />
+        <Toggle on={L.liveC} onClick={() => toggle('liveC')} color="#5ee6d6" label="Cercanías en circulación" hint={L.liveC && live.updated ? `${nC} trenes` : undefined} />
         <Toggle on={L.hsr} onClick={() => toggle('hsr')} color="#ff6fa3" label="Líneas de alta velocidad" />
-        <Toggle on={L.railNet} onClick={() => toggle('railNet')} color="#cfd8ea" dashed label="Red ferroviaria completa" hint="Convencional, ancho métrico" />
-        <Toggle on={L.transit} onClick={() => toggle('transit')} color="#7aa7ff" label="Metro, metro ligero y tranvía" hint="Madrid, Barcelona, Bilbao, Valencia, Sevilla… con su color de línea" />
+        <Toggle on={L.railNet} onClick={() => toggle('railNet')} color="#cfd8ea" dashed label="Red ferroviaria completa" />
+        <Toggle on={L.transit} onClick={() => toggle('transit')} color="#7aa7ff" label="Metro, metro ligero y tranvía" />
       </MenuSection>
-      <MenuSection title="Carreteras" icon="🛣️">
+      <MenuSection title="Carreteras">
         <Toggle on={L.traffic} onClick={() => toggle('traffic')} color="#ff2d55" label="Tráfico e incidencias en tiempo real"
-          hint={L.traffic ? (dgt.error ? 'Sin conexión con la DGT' : dgt.items.length ? `${dgt.items.length} incidencias activas (DGT)` : 'Cargando DGT…') : 'DGT: retenciones, accidentes, cortes, obras'} />
+          hint={L.traffic ? (dgt.error ? 'Sin conexión con la DGT' : dgt.updated ? `${dgt.items.length} incidencias` : 'Cargando incidencias…') : undefined} />
         {L.traffic && (
           <div className="inc-cats">
             {(Object.keys(INC_CATS) as IncCat[]).map((c) => (
-              <button key={c} className={incOn[c] ? 'on' : ''} style={{ ['--c' as string]: INC_CATS[c].color }} onClick={() => setIncOn((st) => ({ ...st, [c]: !st[c] }))}>
+              <button key={c} className={incOn[c] ? 'on' : ''} aria-pressed={incOn[c]} style={{ ['--c' as string]: INC_CATS[c].color }} onClick={() => setIncOn((st) => ({ ...st, [c]: !st[c] }))}>
                 <i />{INC_CATS[c].label}<b>{count(c)}</b>
               </button>
             ))}
@@ -228,22 +326,21 @@ function InfraMenu({ layers: L, toggle, infraColor, setInfraColor, inds, live, d
         {ROAD_CLASSES.map((r) => (
           <Toggle key={r.key} on={L[r.key]} onClick={() => toggle(r.key)} color={r.color} label={r.label} hint={r.fromZoom > 6 ? `Aparece desde zoom ${r.fromZoom}` : undefined} />
         ))}
-        <p className="note">Red viaria completa de OpenStreetMap: al acercarte aparecen todas las carreteras, calles y pistas.</p>
       </MenuSection>
-      <MenuSection title="Aeropuertos y puertos" icon="✈️">
-        <Toggle on={L.airports} onClick={() => toggle('airports')} color="#8f7bff" label="Aeropuertos de Aena" hint="Tamaño = pasajeros 2025" />
+      <MenuSection title="Aeropuertos y puertos">
+        <Toggle on={L.airports} onClick={() => toggle('airports')} color="#8f7bff" label="Aeropuertos de Aena" />
         <Toggle on={L.ports} onClick={() => toggle('ports')} color="#2b7de9" label="Puertos del Estado" />
       </MenuSection>
-      <MenuSection title="Red eléctrica" icon="⚡" defaultOpen={false}>
+      <MenuSection title="Red eléctrica" defaultOpen={false}>
         <Toggle on={L.powerLines} onClick={() => toggle('powerLines')} color="#f72585" label="Líneas de alta tensión" />
         <Toggle on={L.substations} onClick={() => toggle('substations')} color="#ffbe0b" label="Subestaciones" />
         <Toggle on={L.plants} onClick={() => toggle('plants')} color="#ffb703" label="Centrales de generación" />
       </MenuSection>
-      <MenuSection title="Comparar comunidades" icon="📊" defaultOpen={false}>
-        <button className={`ind ${infraColor === 'none' ? 'on' : ''}`} onClick={() => setInfraColor('none')}>Sin colorear</button>
-        {inds.map((i) => <button key={i.id} className={`ind ${infraColor === i.id ? 'on' : ''}`} onClick={() => setInfraColor(i.id)}>{i.label}<small>{i.unit}</small></button>)}
+      <MenuSection title="Comparar comunidades" defaultOpen={false}>
+        <button className={`ind ${infraColor === 'none' ? 'on' : ''}`} aria-pressed={infraColor === 'none'} onClick={() => setInfraColor('none')}>Sin colorear</button>
+        {inds.map((i) => <button key={i.id} className={`ind ${infraColor === i.id ? 'on' : ''}`} aria-pressed={infraColor === i.id} onClick={() => setInfraColor(i.id)}>{i.label}<small>{i.unit}</small></button>)}
       </MenuSection>
-      <MenuSection title="Mapa" icon="🧭" defaultOpen={false}>
+      <MenuSection title="Mapa" defaultOpen={false}>
         <Toggle on={L.places} onClick={() => toggle('places')} color="#c9d3e6" label="Nombres de ciudades" />
       </MenuSection>
     </>
@@ -256,11 +353,10 @@ function EconMenu({ inds, indId, setIndId }: { inds: Indicator[]; indId: string;
       {Object.entries(GROUPS).filter(([g]) => g !== 'infraestructura').map(([g, title]) => {
         const list = inds.filter((i) => i.group === g);
         if (!list.length) return null;
-        const icon = { economia: '💶', empleo: '👷', sociedad: '👥', precios: '🏷️', vivienda: '🏠', turismo: '🏖️' }[g] ?? '•';
         return (
-          <MenuSection key={g} title={title} icon={icon}>
+          <MenuSection key={g} title={title}>
             {list.map((i) => (
-              <button key={i.id} className={`ind ${i.id === indId ? 'on' : ''}`} onClick={() => setIndId(i.id)}>{i.label}<small>{i.unit}</small></button>
+              <button key={i.id} className={`ind ${i.id === indId ? 'on' : ''}`} aria-pressed={i.id === indId} onClick={() => setIndId(i.id)}>{i.label}<small>{i.unit}</small></button>
             ))}
           </MenuSection>
         );
@@ -272,14 +368,11 @@ function EconMenu({ inds, indId, setIndId }: { inds: Indicator[]; indId: string;
 function EnergyMenu({ color, setColor, hasRee }: { color: string; setColor: (s: string) => void; hasRee: boolean }) {
   return (
     <>
-      <MenuSection title="Colorear comunidades" icon="📊">
-        {!hasRee && <p className="note">Los datos por comunidad de Red Eléctrica aún no están descargados (ejecuta pipeline/build_ree.py).</p>}
+      <MenuSection title="Colorear comunidades">
+        {!hasRee && <p className="note">Datos autonómicos de Red Eléctrica no disponibles.</p>}
         {([['renov', 'Cuota renovable', '%'], ['gen', 'Generación eléctrica', 'GWh'], ['none', 'Sin colorear', '']] as const).map(([id, l, u]) => (
-          <button key={id} className={`ind ${color === id ? 'on' : ''}`} onClick={() => setColor(id)}>{l}<small>{u}</small></button>
+          <button key={id} className={`ind ${color === id ? 'on' : ''}`} aria-pressed={color === id} onClick={() => setColor(id)}>{l}<small>{u}</small></button>
         ))}
-      </MenuSection>
-      <MenuSection title="Qué se ve en el mapa" icon="⚡">
-        <p className="note">Líneas de transporte y distribución por tensión, subestaciones y centrales de generación (tamaño = potencia) según OpenStreetMap vía OpenInfraMap. Pasa el ratón por encima para ver el detalle.</p>
       </MenuSection>
     </>
   );
@@ -287,33 +380,87 @@ function EnergyMenu({ color, setColor, hasRee }: { color: string; setColor: (s: 
 
 // =========================== Leyendas ===========================
 
-function InfraLegend({ layers: L }: { layers: InfraLayers }) {
+function InfraLegend({ layers: L, incOn }: { layers: InfraLayers; incOn: Record<IncCat, boolean> }) {
   const items: [string, string, boolean?][] = [];
-  if (L.traffic) items.push([INC_CATS.retencion.color, 'Retención (DGT)', true], [INC_CATS.accidente.color, 'Accidente', true], [INC_CATS.corte.color, 'Corte', true], [INC_CATS.obras.color, 'Obras', true]);
+  if (L.traffic) {
+    for (const cat of Object.keys(INC_CATS) as IncCat[]) {
+      if (incOn[cat]) items.push([INC_CATS[cat].color, INC_CATS[cat].label, true]);
+    }
+  }
   if (L.liveLD) items.push(['#ff6fa3', 'Tren LD/MD/AV en circulación', true]);
   if (L.liveC) items.push(['#5ee6d6', 'Tren de Cercanías en circulación', true]);
   if (L.hsr) items.push(['#ff6fa3', 'Alta velocidad']);
   if (L.railNet) items.push(['#cfd8ea', 'Ferrocarril']);
   if (L.transit) items.push(['#7aa7ff', 'Metro / tranvía']);
   ROAD_CLASSES.forEach((r) => { if (L[r.key]) items.push([r.color, r.label]); });
-  if (L.airports) items.push(['#8f7bff', 'Aeropuerto', true]);
+  if (L.airports) items.push(['#8f7bff', 'Aeropuerto · tamaño por pasajeros', true]);
   if (L.ports) items.push(['#2b7de9', 'Puerto', true]);
-  if (L.powerLines) items.push(['#f72585', 'Alta tensión']);
-  if (!items.length) return null;
+  if (!items.length && !L.freight) return null;
   return (
     <div className="map-legend">
+      {L.freight && <>
+        <span><i className="dot" style={{ background: FREIGHT_COLORS.terminal }} />{FREIGHT_LABELS.terminal}</span>
+        <span><i className="dot" style={{ background: FREIGHT_COLORS.port }} />{FREIGHT_LABELS.port}</span>
+        <span><i className="freight-dash" style={{ color: FREIGHT_COLORS.corridor }} />{FREIGHT_LABELS.corridor}</span>
+      </>}
       {items.map(([c, l, dot]) => <span key={l}><i className={dot ? 'dot' : ''} style={{ background: c }} />{l}</span>)}
     </div>
   );
 }
 
-function PowerLegend() {
+const freightNodes = Object.entries(FREIGHT_NODES).map(([id, node]) => ({ id, ...node }));
+const freightGroups = [
+  { label: 'Terminales intermodales', color: FREIGHT_COLORS.terminal, entries: freightNodes.filter(({ kind }) => kind === 'terminal') },
+  { label: 'Puertos con acceso ferroviario', color: FREIGHT_COLORS.port, entries: freightNodes.filter(({ kind }) => kind === 'port') },
+  { label: 'Conexiones ferroviarias', color: FREIGHT_COLORS.corridor, entries: FREIGHT_CORRIDORS },
+];
+
+function FreightPanel({ selected, onSelect, visible }: {
+  selected: string | null; onSelect: (id: string | null) => void; visible: string;
+}) {
+  const active = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (active.current && getComputedStyle(active.current).visibility === 'visible') active.current.scrollIntoView({ block: 'nearest' });
+  }, [selected, visible]);
+
+  return (
+    <section className="card freight-card">
+      <div className="card-head"><h2>Logística y mercancías</h2></div>
+      {freightGroups.map(({ label, color, entries }) => (
+        <div key={label} className="freight-group">
+          <h3>{label}</h3>
+          <ul>
+            {entries.map(({ id, name, detail, source }) => (
+              <li key={id} ref={selected === id ? active : undefined}>
+                <button type="button" className="ind" aria-expanded={selected === id}
+                  aria-controls={`freight-detail-${id}`} onClick={() => onSelect(selected === id ? null : id)}>
+                  <i aria-hidden style={{ background: color }} /><span>{name}</span><Chevron />
+                </button>
+                <div id={`freight-detail-${id}`} hidden={selected !== id} className="freight-detail">
+                  <p className="muted">{detail}</p>
+                  <a href={source} target="_blank" rel="noreferrer">Fuente de {name}</a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p className="src"><a href={FREIGHT_SOURCES.adif} target="_blank" rel="noreferrer">Adif</a> · <a href={FREIGHT_SOURCES.ofe} target="_blank" rel="noreferrer">Observatorio del Ferrocarril</a></p>
+    </section>
+  );
+}
+
+function PowerLegend({ layers }: { layers: InfraLayers }) {
+  if (!layers.powerLines && !layers.substations && !layers.plants) return null;
   return (
     <div className="map-legend">
-      <b>Tensión</b>
-      {VOLTAGE_STOPS.map(([, c, l]) => <span key={l}><i style={{ background: c }} />{l}</span>)}
-      <b>Centrales</b>
-      {[['solar', 'Solar'], ['wind', 'Eólica'], ['hydro', 'Hidráulica'], ['nuclear', 'Nuclear'], ['gas', 'Gas']].map(([k, l]) => <span key={k}><i className="dot" style={{ background: PLANT_COLORS[k] }} />{l}</span>)}
+      {layers.powerLines && <><b>Tensión</b>
+        {VOLTAGE_STOPS.map(([, c, l]) => <span key={l}><i style={{ background: c }} />{l}</span>)}
+      </>}
+      {layers.substations && <span><i className="dot" style={{ background: '#ffbe0b' }} />Subestación</span>}
+      {layers.plants && <><b>Centrales · tamaño por potencia</b>
+        {[['solar', 'Solar'], ['wind', 'Eólica'], ['hydro', 'Hidráulica'], ['nuclear', 'Nuclear'], ['gas', 'Gas']].map(([k, l]) => <span key={k}><i className="dot" style={{ background: PLANT_COLORS[k] }} />{l}</span>)}
+      </>}
     </div>
   );
 }
@@ -331,11 +478,11 @@ function RankingCard({ ind, names, onSel, title }: { ind: Indicator; names: Reco
       {ind.note && <p className="muted">{ind.note}</p>}
       <ol className="rank">
         {ranking.map(([c, v], i) => (
-          <li key={c} onClick={() => onSel(c)} className={c === '14' ? 'murcia' : ''}>
+          <li key={c}><button className="rank-action" onClick={() => onSel(c)}>
             <span className="pos">{i + 1}</span><span className="nm">{names[c]}</span>
             <span className="bar"><i style={{ width: `${Math.max(2, ((v - min) / (max - min || 1)) * 100)}%` }} /></span>
             <span className="val">{fmt(v, ind.decimals)}</span>
-          </li>
+          </button></li>
         ))}
       </ol>
       <p className="src">Fuente: <a href={ind.source.url} target="_blank" rel="noreferrer">{ind.source.name}</a></p>
@@ -343,9 +490,9 @@ function RankingCard({ ind, names, onSel, title }: { ind: Indicator; names: Reco
   );
 }
 
-function InfraPanel({ data, layers: L, live, dgt, incOn, names, mobSel, setMobSel, onSel, sel }: {
+function InfraPanel({ data, layers: L, live, dgt, incOn, names, mobSel, setMobSel, onSel, sel, onOpenMarMenor }: {
   data: Loaded; layers: InfraLayers; live: ReturnType<typeof useRenfeLive>; dgt: ReturnType<typeof useDgt>; incOn: Record<IncCat, boolean>; names: Record<string, string>;
-  mobSel: string[]; setMobSel: (f: (s: string[]) => string[]) => void; onSel: (c: string | null) => void; sel: string | null;
+  mobSel: string[]; setMobSel: (f: (s: string[]) => string[]) => void; onSel: (c: string | null) => void; sel: string | null; onOpenMarMenor: () => void;
 }) {
   const ind = (id: string) => data.ine.indicators.find((i) => i.id === id)!;
   const rail = L.hsr || L.railNet || L.liveC || L.liveLD || L.transit;
@@ -362,13 +509,13 @@ function InfraPanel({ data, layers: L, live, dgt, incOn, names, mobSel, setMobSe
     <>
       {sel && (
         <section className="card region">
-          <div className="card-head"><h2>{names[sel]}</h2><button className="x" onClick={() => onSel(null)}>×</button></div>
+          <div className="card-head"><h2>{names[sel]}</h2><button className="x" aria-label="Cerrar detalle" onClick={() => onSel(null)}>×</button></div>
           <div className="kpis">
             {data.ine.indicators.filter((i) => i.group === 'infraestructura').map((i) => (
               <div key={i.id} className="kpi-row static"><span className="kl">{i.label}</span><span /><span className="kv">{fmt(i.series[sel]?.at(-1)?.[1], i.decimals, i.unit)}</span><span /></div>
             ))}
           </div>
-          {sel === '14' && <button className="mm-mini" onClick={() => { location.hash = 'mar-menor'; }}>✦ Ver el especial del Mar Menor →</button>}
+          {sel === '14' && <button className="mm-mini" onClick={onOpenMarMenor}>Abrir mapa del Mar Menor</button>}
         </section>
       )}
       {L.traffic && <TrafficCard dgt={dgt} incOn={incOn} />}
@@ -394,7 +541,7 @@ function InfraPanel({ data, layers: L, live, dgt, incOn, names, mobSel, setMobSe
           <div className="card-head"><h2>Red eléctrica</h2><span className="unit">{data.ree?.year ?? ''}</span></div>
           <p className="muted">Líneas de transporte (220 y 400 kV de Red Eléctrica) y distribución, subestaciones y centrales según OpenStreetMap. Pasa el ratón por una central para ver su potencia.</p>
           {data.ree && <div className="kpi">Generación en España: <b>{fmt(data.ree.generation.ES?.at(-1)?.[1], 0, 'GWh')}</b> · renovable <b>{fmt(data.ree.renewableShare.ES?.at(-1)?.[1], 1, '%')}</b></div>}
-          <button className="mm-mini" onClick={() => { location.hash = 'energia'; }}>⚡ Ver la sección Energía (demanda en directo y mix por comunidad) →</button>
+          <a className="mm-mini" href="#energia">Ir a Energía</a>
         </section>
       )}
       {rail && <RankingCard ind={ind('hsr_dens')} names={names} onSel={onSel} title="Densidad de alta velocidad" />}
@@ -422,7 +569,7 @@ function InfraPanel({ data, layers: L, live, dgt, incOn, names, mobSel, setMobSe
         <div className="card-head"><h2>Viajeros por modo de transporte</h2><span className="unit">{data.ine.mobility.unit}</span></div>
         <div className="chips">
           {Object.keys(data.ine.mobility.series).map((k) => (
-            <button key={k} className={mobSel.includes(k) ? 'on' : ''} style={{ ['--c' as string]: MOB_COLORS[k] ?? '#fff' }}
+            <button key={k} className={mobSel.includes(k) ? 'on' : ''} aria-pressed={mobSel.includes(k)} style={{ ['--c' as string]: MOB_COLORS[k] ?? '#fff' }}
               onClick={() => setMobSel((s) => s.includes(k) ? s.filter((x) => x !== k) : [...s, k])}>{k}</button>
           ))}
         </div>
@@ -449,7 +596,7 @@ function TrafficCard({ dgt, incOn }: { dgt: ReturnType<typeof useDgt>; incOn: Re
       {dgt.error && <p className="muted warn">No se pudo leer la DGT: {dgt.error}</p>}
       <ul className="inc-bars">
         {byCat.filter(([, n]) => n).map(([c, n]) => (
-          <li key={c}><span>{INC_CATS[c].icon} {INC_CATS[c].label}</span><i><em style={{ width: `${(n / max) * 100}%`, background: INC_CATS[c].color }} /></i><b>{n}</b></li>
+          <li key={c}><span>{INC_CATS[c].label}</span><i><em style={{ width: `${(n / max) * 100}%`, background: INC_CATS[c].color }} /></i><b>{n}</b></li>
         ))}
       </ul>
       {hot.length > 0 && <>
@@ -527,7 +674,7 @@ function EnergyPanel({ data, names, sel, onSel }: { data: Loaded; names: Record<
       </section>
       {ree && (
         <section className="card">
-          <div className="card-head"><h2>Mix de generación {ree.year}</h2>{sel ? <button className="x" onClick={() => onSel(null)}>×</button> : <span className="unit">España</span>}</div>
+          <div className="card-head"><h2>Mix de generación {ree.year}</h2>{sel ? <button className="x" aria-label="Cerrar detalle" onClick={() => onSel(null)}>×</button> : <span className="unit">España</span>}</div>
           <div className="kpi">{sel ? names[sel] : 'España'}: <b>{fmt(total, 0, 'GWh')}</b> · renovable <b>{fmt(ree.renewableShare[code]?.at(-1)?.[1], 1, '%')}</b></div>
           <div className="stack">{mix.map(([k, v]) => <i key={k} title={`${k}: ${fmt((v.gwh / total) * 100, 1)} %`} style={{ width: `${(v.gwh / total) * 100}%`, background: v.color }} />)}</div>
           <ul className="mix">{mix.slice(0, 9).map(([k, v]) => <li key={k}><i style={{ background: v.color }} />{k}<span>{fmt((v.gwh / total) * 100, 1)} %</span></li>)}</ul>
@@ -539,8 +686,8 @@ function EnergyPanel({ data, names, sel, onSel }: { data: Loaded; names: Record<
   );
 }
 
-function RegionPanel({ code, name, inds, current, onClose, onPick }: {
-  code: string; name: string; inds: Indicator[]; current: Indicator; onClose: () => void; onPick: (id: string) => void;
+function RegionPanel({ code, name, inds, current, onOpenMarMenor, onClose, onPick }: {
+  code: string; name: string; inds: Indicator[]; current: Indicator; onOpenMarMenor: () => void; onClose: () => void; onPick: (id: string) => void;
 }) {
   const rankOf = (i: Indicator) => Object.entries(latest(i.series).vals).filter(([c]) => c !== 'ES').sort((a, b) => b[1] - a[1]).findIndex(([c]) => c === code) + 1;
   const hist = current.series[code] ?? [];
@@ -549,7 +696,7 @@ function RegionPanel({ code, name, inds, current, onClose, onPick }: {
   return (
     <section className="card region">
       <div className="card-head"><h2>{name}</h2><button className="x" onClick={onClose} aria-label="Cerrar">×</button></div>
-      {code === '14' && <button className="mm-mini" onClick={() => { location.hash = 'mar-menor'; }}>✦ Ver el especial del Mar Menor →</button>}
+      {code === '14' && <button className="mm-mini" onClick={onOpenMarMenor}>Abrir mapa del Mar Menor</button>}
       {hist.length > 1 && (
         <>
           <h3 className="sub">{current.label} <span>({current.unit})</span></h3>
@@ -562,7 +709,7 @@ function RegionPanel({ code, name, inds, current, onClose, onPick }: {
           const pts = i.series[code];
           if (!pts?.length) return null;
           return (
-            <button key={i.id} className={`kpi-row ${i.id === current.id ? 'on' : ''}`} onClick={() => onPick(i.id)}>
+            <button key={i.id} className={`kpi-row ${i.id === current.id ? 'on' : ''}`} aria-pressed={i.id === current.id} onClick={() => onPick(i.id)}>
               <span className="kl">{i.label}<small>{pts.at(-1)![0]}</small></span>
               <Sparkline points={pts.slice(-20)} />
               <span className="kv">{fmt(pts.at(-1)![1], i.decimals, i.unit)}</span>

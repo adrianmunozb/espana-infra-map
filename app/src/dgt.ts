@@ -199,10 +199,11 @@ export function incidentsGeo(list: Incident[], on: Record<IncCat, boolean>): { p
   for (const i of list) {
     if (!on[i.cat]) continue;
     const color = INC_CATS[i.cat].color;
-    points.push({ type: 'Feature', properties: { id: i.id, cat: i.cat, what: i.what, road: i.road, km: i.km, place: i.place, ccaa: i.ccaa, severity: i.severity, from: undefined, to: undefined, since: i.since, color, big: i.cat === 'retencion' || i.cat === 'accidente' || i.cat === 'corte' ? 1 : 0 }, geometry: { type: 'Point', coordinates: i.from } });
+    const properties = { id: i.id, cat: i.cat, what: i.what, road: i.road, km: i.km, place: i.place, ccaa: i.ccaa, severity: i.severity, since: i.since, color };
+    points.push({ type: 'Feature', properties: { ...properties, big: i.cat === 'retencion' || i.cat === 'accidente' || i.cat === 'corte' ? 1 : 0 }, geometry: { type: 'Point', coordinates: i.from } });
     const [a, b] = i.from, [c, d] = i.to;
     if ((a !== c || b !== d) && Math.abs(a - c) + Math.abs(b - d) < 0.6)
-      lines.push({ type: 'Feature', properties: { color }, geometry: { type: 'LineString', coordinates: [i.from, i.to] } });
+      lines.push({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates: [i.from, i.to] } });
   }
   return { points: { type: 'FeatureCollection', features: points }, lines: { type: 'FeatureCollection', features: lines } };
 }
