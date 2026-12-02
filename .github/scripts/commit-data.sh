@@ -5,7 +5,7 @@ set -euo pipefail
 label="$1"
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-git add app/public/data
+git add app/public/data pipeline/state
 if git diff --cached --quiet; then
   echo "Sin cambios en los datos de ${label}"
   exit 0

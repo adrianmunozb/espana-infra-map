@@ -1,0 +1,58 @@
+{
+ "generatedAt": "2026-12-02 11:56",
+ "python": "3.12.10",
+ "results": [
+  {
+   "id": "geo-km",
+   "title": "Km de red por comunidad (AV + autovías)",
+   "area": "Ingesta · build_geo",
+   "scenario": "6346 vías de AV y 191 tramos de autovía muestreados cada 100 m",
+   "baseline_ms": 4108.147,
+   "optimized_ms": 159.569,
+   "speedup": 25.7,
+   "baseline_runs": 3,
+   "optimized_runs": 15,
+   "equal": true
+  },
+  {
+   "id": "geo-clip",
+   "title": "Recorte a España de las redes de Natural Earth",
+   "area": "Ingesta · build_geo",
+   "scenario": "9752 autovías y 25413 tramos de ferrocarril del mundo frente a las 19 comunidades",
+   "baseline_ms": 19137.206,
+   "optimized_ms": 241.438,
+   "speedup": 79.3,
+   "baseline_runs": 2,
+   "optimized_runs": 10,
+   "equal": true
+  },
+  {
+   "id": "geo-rerun",
+   "title": "build_geo.py completo (re-ejecución)",
+   "area": "Ingesta · build_geo",
+   "scenario": "Segunda ejecución con data/raw sin cambios (caché de pasos en data/raw/.cache)",
+   "baseline_ms": 41189.227,
+   "optimized_ms": 20.083,
+   "speedup": 2051.0,
+   "baseline_runs": 2,
+   "optimized_runs": 10,
+   "equal": true,
+   "cold_ms": 15305.0,
+   "cold_speedup": 2.7
+  },
+  {
+   "id": "sat",
+   "title": "Satélite Mar Menor: medianas por zona y 170 mapas PNG",
+   "area": "Ingesta · build_marmenor_sat",
+   "scenario": "Ejecución programada: 105 meses en caché, los 2 últimos recién descargados",
+   "baseline_ms": 21225.545,
+   "optimized_ms": 237.296,
+   "speedup": 89.4,
+   "baseline_runs": 2,
+   "optimized_runs": 8,
+   "equal": true,
+   "cold_ms": 6462.2,
+   "cold_speedup": 3.3
+  }
+ ]
+}

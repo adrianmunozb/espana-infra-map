@@ -9,12 +9,15 @@
 #   Sentinel-2: lunes y jueves 05:17 UTC (revisita de ~3-5 días sobre el Mar Menor).
 #   REE: día 3 de cada mes, 05:23 UTC (datos anuales; recoge el año cerrado en enero y
 #        las revisiones posteriores).
+#   PDFs (informes IEO del Mar Menor…): cada día 06:41 UTC. El vigilante lee las páginas
+#        donde se publican y solo descarga y extrae los PDFs que no ha visto antes
+#        (registro en pipeline/state/pdf_watch.json); sin novedades no hay commit.
 #   Embalses (MITECO, boletín hidrológico): martes 15:13 UTC, con reintentos miércoles y
 #        jueves 07:13 UTC. El MITECO publica el boletín los martes con datos de ese día y
 #        regenera BD-Embalses.zip hacia las 12-13 UTC (a veces se retrasa a miércoles por
 #        festivos). Si el .zip no ha cambiado (Last-Modified en pipeline/state/
 #        embalses_source.json) el script sale sin tocar nada y no hay commit.
-#   manual (Actions → Ingesta de datos → Run workflow): cualquiera, incluido el informe IEO
+#   manual (Actions → Ingesta de datos → Run workflow): cualquiera
 name: Ingesta de datos
 
 on:
@@ -22,6 +25,7 @@ on:
     - cron: '37 9 * * 1-5'
     - cron: '17 5 * * 1,4'
     - cron: '23 5 3 * *'
+    - cron: '41 6 * * *'
     - cron: '13 15 * * 2'
     - cron: '13 7 * * 3,4'
   workflow_dispatch:
@@ -29,10 +33,10 @@ on:
       task:
         description: Qué fuente actualizar
         type: choice
-        options: [ine, sat, ree, ieo, embalses, all]
+        options: [ine, sat, ree, pdfs, embalses, all]
         default: all
-      ieo_url:
-        description: 'Solo para ieo: URL del PDF del nuevo informe IEO (vacío = el que figura en el script)'
+      pdf_url:
+        description: 'Solo para pdfs: forzar un PDF concreto del IEO (vacío = detectar los nuevos)'
         required: false
         default: ''
 
@@ -110,17 +114,27 @@ jobs:
           key: s2-${{ github.run_id }}
       - run: bash .github/scripts/commit-data.sh "Sentinel-2 Mar Menor"
 
-  ieo:
-    if: contains(fromJSON('["ieo","all"]'), github.event.inputs.task)
+  pdfs:
+    if: github.event.schedule == '41 6 * * *' || contains(fromJSON('["pdfs","all"]'), github.event.inputs.task)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - run: pip install pypdf
-      - run: python pipeline/build_marmenor_ieo.py $IEO_URL
+      # Sale con error si un PDF nuevo no supera las comprobaciones (te llega el aviso de
+      # GitHub), pero el estado y lo que sí se haya publicado se guardan igualmente.
+      - name: Vigila y extrae PDFs nuevos
+        id: watch
+        run: |
+          if [ -n "$PDF_URL" ]; then
+            python pipeline/watch_pdfs.py --source ieo_marmenor --url "$PDF_URL" --force
+          else
+            python pipeline/watch_pdfs.py
+          fi
         env:
-          IEO_URL: ${{ github.event.inputs.ieo_url }}
-      - run: bash .github/scripts/commit-data.sh "informe IEO"
+          PDF_URL: ${{ github.event.inputs.pdf_url }}
+      - if: always()
+        run: bash .github/scripts/commit-data.sh "PDFs (IEO)"

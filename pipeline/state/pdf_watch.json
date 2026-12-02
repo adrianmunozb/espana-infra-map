@@ -1,0 +1,254 @@
+{
+ "ieo_marmenor": {
+  "current": "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe-IEO-MARZO-2026.pdf",
+  "docs": {
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/220930informeieo_septiembre_2022_tcm30-560651.pdf": {
+    "checked_at": "2026-12-02T10:19:29Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/230228informeieo_febrero_2023_tcm30-560652.pdf": {
+    "checked_at": "2026-12-02T10:19:29Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/230717_informe%20IEO_junio_2023_web.pdf": {
+    "checked_at": "2026-12-02T10:19:30Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/6_informeieo_julio_2022_tcm30-543412.pdf": {
+    "checked_at": "2026-12-02T10:19:29Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe%20IEO_BELICH_DANA%20131025.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe%20IEO_Mancha_BELICH_Mayo2024.pdf": {
+    "checked_at": "2026-12-02T10:19:32Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe-IEO-ENERO-2026.pdf": {
+    "checked_at": "2026-12-02T10:19:37Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe-IEO-JUNIO-2026.pdf": {
+    "checked_at": "2026-12-02T10:19:37Z",
+    "rank": [
+     "2026-02",
+     195
+    ],
+    "sha256": "eeb5f669b0b3ea96576f2319b81e50f103debb747ec4a755f23fb52865f548fb",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe-IEO-MARZO-2026.pdf": {
+    "checked_at": "2026-12-02T10:19:37Z",
+    "rank": [
+     "2026-02",
+     195
+    ],
+    "sha256": "971d96fd6c8ffd99b19cad03d728baa60a45334fa1ae42c599c00e4259913fec",
+    "status": "publicado"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe-IEO-NOVIEMBRE-2025.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe-IEO-SINTESIS-2025.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "rank": [
+     "2025-11",
+     190
+    ],
+    "sha256": "3fa675e53ab9d0def127bf189e9c9ffe0b35b9f0d068ac49e01ca87b68461676",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe-de-resultados-del-programa-de-seguimiento-del-Mar-Menor-febrero-2025.pdf": {
+    "checked_at": "2026-12-02T10:19:34Z",
+    "rank": [
+     "2024-11",
+     170
+    ],
+    "sha256": "e4b06fc7ab0c9bae9ebd8b48a353097906cf5cea6aafd341e614ccb3fef3863b",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe_BELICH_DICIEMBRE_2023.pdf": {
+    "checked_at": "2026-12-02T10:19:31Z",
+    "rank": [
+     "2023-11",
+     150
+    ],
+    "sha256": "62f91ceec21376a19a50fd61aacb8a890a9d475d7f1426f421d35c445c8e93a9",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe_BELICH_emergencia_DANA_20251017.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe_BELICH_emergencia_DANA_20251020.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe_IEO_ABRIL25_BELICH.pdf": {
+    "checked_at": "2026-12-02T10:19:35Z",
+    "rank": [
+     "2024-11",
+     173
+    ],
+    "sha256": "f11f828ba30b3d09683a2aa24b56387e7e3958cfc430d1b266c766f88808e3a3",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe_IEO_DICIEMBRE24_BELICH.pdf": {
+    "checked_at": "2026-12-02T10:19:34Z",
+    "rank": [
+     "2024-11",
+     170
+    ],
+    "sha256": "f6e2085187eabd3a7dea3a8ca2d3a009aeb00c329be4ea7a3a30fab5afb349f4",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe_IEO_JUL25_Olas%20de%20calor%20marinas.pdf": {
+    "checked_at": "2026-12-02T10:19:35Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe_IEO_OCTUBRE24_BELICH.pdf": {
+    "checked_at": "2026-12-02T10:19:33Z",
+    "rank": [
+     "2024-08",
+     165
+    ],
+    "sha256": "a4d48d11724520836ba681bee2a9a4fd1f04c7acff4f67c96cb9b0ac53695977",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe_IEO_SEPT%202025_BELICH.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Informe_IEO_febrero_2024.pdf": {
+    "checked_at": "2026-12-02T10:19:32Z",
+    "rank": [
+     "2023-11",
+     150
+    ],
+    "sha256": "3e215a1e8ca816da3f69787e23d06b0698008ee20dc914dd6a0a9d349588ef12",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Reporte%20BELICH%20emergencia%20DANA%20151025.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Reporte_BELICH_14102026_.pdf": {
+    "checked_at": "2026-12-02T10:19:38Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Reporte_BELICH_emergencia_DANA_20251024%20(1).pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/Reporte_BELICH_emergencia_DANA_20251027.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe%20IEO_abril%202024.pdf": {
+    "checked_at": "2026-12-02T10:19:32Z",
+    "rank": [
+     "2024-02",
+     155
+    ],
+    "sha256": "eeb357958a55bbd1a209b0381ddc0b4032b4d70f828b7253f92e0fefd69a888a",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe%20IEO_agosto_2023.pdf": {
+    "checked_at": "2026-12-02T10:19:30Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'clorofila\\\\-a')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe%20IEO_octubre2023.pdf": {
+    "checked_at": "2026-12-02T10:19:31Z",
+    "rank": [
+     "2023-08",
+     145
+    ],
+    "sha256": "e3cf49d1786982ae5c2226386b282ba0597ab8d3f01e2a2684c4801ad46642d3",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe_AGOSTO24_BELICH.pdf": {
+    "checked_at": "2026-12-02T10:19:33Z",
+    "rank": [
+     "2024-05",
+     160
+    ],
+    "sha256": "7c4e4b2ff31cc0826141df18c207407d5aa83f56c7204eff69a8025152c930e5",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe_BELICH_semanal_01082025_3.pdf": {
+    "checked_at": "2026-12-02T10:19:35Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe_BELICH_semanal_010825_2.pdf": {
+    "checked_at": "2026-12-02T10:19:35Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe_BELICH_semanal_010925.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe_BELICH_semanal_18082025.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe_BELICH_semanal_250725_paginado.pdf": {
+    "checked_at": "2026-12-02T10:19:35Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe_BELICH_semanal_250825.pdf": {
+    "checked_at": "2026-12-02T10:19:36Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informe_IEO_junio%202024_BELICH.pdf": {
+    "checked_at": "2026-12-02T10:19:33Z",
+    "rank": [
+     "2024-05",
+     160
+    ],
+    "sha256": "154d7854b3d75f373f247c6ddd59b1564cfbbfec5adaa3bbf701dcc0be392067",
+    "status": "extraído"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informeieo_abril_2022_tcm30-540777.pdf": {
+    "checked_at": "2026-12-02T10:19:29Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informeieo_abril_2023final_tcm30-569622.pdf": {
+    "checked_at": "2026-12-02T10:19:30Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   },
+   "https://www.miteco.gob.es/content/dam/miteco/es/ministerio/planes-estrategias/mar-menor/informeieo_mayo_2022_tcm30-540856.pdf": {
+    "checked_at": "2026-12-02T10:19:29Z",
+    "reason": "no hay ninguna línea con ('^\\\\s*Tabla\\\\s*\\\\d+:?\\\\s+Valores medios', 'temperatura')",
+    "status": "sin tablas"
+   }
+  }
+ }
+}

@@ -32,7 +32,6 @@ export type RiskLevel = 'bajo' | 'moderado' | 'alto';
 export const riskLevel = (s: number): RiskLevel => (s >= 0.6 ? 'alto' : s >= 0.35 ? 'moderado' : 'bajo');
 
 const clip = (x: number) => Math.max(0, Math.min(1, x));
-const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
 const SEASONS = ['Invierno', 'Primavera', 'Verano', 'Otoño'];
 
 /** Clorofila-a del IEO para la estación del año de esa fecha, o la última publicada antes. */
@@ -44,15 +43,43 @@ function chlFor(day: string, chl: IeoPoint[]): number | null {
   return prev.length ? prev[prev.length - 1].mean : null;
 }
 
+/** Media de a[i-n+1..i], sumando en el mismo orden que `reduce` (mismo resultado exacto). */
+function tailMean(a: Float64Array, i: number, n: number) {
+  let s = 0;
+  for (let k = i - n + 1; k <= i; k++) s += a[k];
+  return s / n;
+}
+
+/**
+ * Una pasada: lluvia de 3 días precalculada, máximo de la ventana de 45 días con una
+ * cola monótona (antes: 45 sumas por día), medias sin crear arrays intermedios y la
+ * clorofila resuelta una vez por mes (antes: find + filter sobre la serie del IEO cada día).
+ */
 export function computeRisk(days: { date: string; p: number; t: number; w: number; forecast: boolean }[], chl: IeoPoint[]): RiskDay[] {
   const out: RiskDay[] = [];
-  for (let i = 60; i < days.length; i++) {
-    let ev = 0;
-    for (let j = i - 44; j <= i; j++) ev = Math.max(ev, days[j].p + days[j - 1].p + days[j - 2].p);
-    const t15 = mean(days.slice(i - 14, i + 1).map((d) => d.t));
-    const t7 = mean(days.slice(i - 6, i + 1).map((d) => d.t));
-    const w5 = mean(days.slice(i - 4, i + 1).map((d) => d.w));
-    const c = chlFor(days[i].date, chl);
+  const n = days.length;
+  if (n <= 60) return out;
+  const P = new Float64Array(n), T = new Float64Array(n), Wd = new Float64Array(n), S3 = new Float64Array(n);
+  for (let i = 0; i < n; i++) { P[i] = days[i].p; T[i] = days[i].t; Wd[i] = days[i].w; }
+  for (let j = 2; j < n; j++) S3[j] = P[j] + P[j - 1] + P[j - 2];
+  const dq = new Int32Array(n);
+  let head = 0, tail = 0;
+  for (let j = 16; j < 60; j++) { // ventana del primer día (i = 60): j = 16..60
+    while (tail > head && S3[dq[tail - 1]] <= S3[j]) tail--;
+    dq[tail++] = j;
+  }
+  const chlCache = new Map<string, number | null>();
+  for (let i = 60; i < n; i++) {
+    while (tail > head && S3[dq[tail - 1]] <= S3[i]) tail--;
+    dq[tail++] = i;
+    while (dq[head] < i - 44) head++;
+    const ev = Math.max(0, S3[dq[head]]);
+    const t15 = tailMean(T, i, 15);
+    const t7 = tailMean(T, i, 7);
+    const w5 = tailMean(Wd, i, 5);
+    const ym = days[i].date.slice(0, 7);
+    let c = chlCache.get(ym);
+    if (c === undefined) chlCache.set(ym, (c = chlFor(days[i].date, chl)));
     const R = clip((ev - 40) / 110);          // 40 mm → 0, 150 mm → 1
     const warmWater = clip((t15 - 16) / 8);    // la lluvia pesa más con el agua templada
     const H = clip((t7 - 24) / 4);             // calor: 24 °C → 0, 28 °C → 1

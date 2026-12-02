@@ -5,6 +5,7 @@ import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from
 import { MM_WEBCAMS, loadIeo, loadSat, satImage, type IeoData, type IeoPoint, type Point, type SatData, type SatVar, type Webcam, type ZoneKey } from './data';
 import { loadRisk, riskLevel, type RiskDay, type RiskLevel } from './anoxia';
 import { LineChart, Sparkline, fmt } from './charts';
+import { riskWindow, zoneHistory, zoneLights, zoneSeries, type Light } from './mmStats';
 
 // Ortofoto PNOA del Instituto Geográfico Nacional (CC BY 4.0 scne.es)
 const PNOA: StyleSpecification = {
@@ -43,18 +44,10 @@ const VAR_INFO: Record<SatVar, { label: string; short: string; unit: string; dec
   },
 };
 
-type Light = 'verde' | 'ambar' | 'rojo';
 type Tab = 'estado' | 'satelite' | 'agua';
 const RISK_LIGHT: Record<RiskLevel, Light> = { bajo: 'verde', moderado: 'ambar', alto: 'rojo' };
 const ZONE_STATUS: Record<Light, string> = { verde: 'Habitual', ambar: 'Más alto de lo habitual', rojo: 'Muy por encima de lo habitual' };
 
-/** Posición de un valor dentro de la historia de la zona (fracción de imágenes con valor menor o igual). */
-function percentile(hist: number[], x: number) {
-  if (!hist.length) return 0.5;
-  return hist.filter((h) => h <= x).length / hist.length;
-}
-const pctLight = (p: number): Light => (p > 0.85 ? 'rojo' : p > 0.6 ? 'ambar' : 'verde');
-const worst = (a: Light, b: Light): Light => (a === 'rojo' || b === 'rojo' ? 'rojo' : a === 'ambar' || b === 'ambar' ? 'ambar' : 'verde');
 const toPts = (s: IeoPoint[], f: (p: IeoPoint) => number | null): Point[] => s.filter((p) => f(p) != null).map((p) => [p.date, f(p) as number]);
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -159,7 +152,12 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
     const [lo, hi] = sat.ranges[sv];
     return colorAt(sat.stops[sv], (x - lo) / (hi - lo));
   };
-  const series = (k: ZoneKey | 'laguna'): Point[] => scenes.filter((s) => s[sv][k] != null).map((s) => [s.date.slice(0, 7), s[sv][k] as number]);
+  // Series, historias ordenadas y centros de zona: una vez por conjunto de escenas, no en cada render
+  const seriesBy = useMemo(() => zoneSeries(scenes, sv, [...ZONE_ORDER, 'laguna']), [scenes, sv]);
+  const series = (k: ZoneKey | 'laguna'): Point[] => seriesBy.get(k)!;
+  const hist = useMemo(() => zoneHistory(scenes, ZONE_ORDER), [scenes]);
+  const lights = useMemo(() => zoneLights(hist, scene, ZONE_ORDER), [hist, scene]);
+  const centers = useMemo(() => sat && Object.fromEntries(ZONE_ORDER.map((k) => [k, zoneCenter(sat.zones[k].geometry)])) as Record<ZoneKey, [number, number]>, [sat]);
 
   // Encaja la laguna entera en la parte del mapa que no tapa el panel
   const overview = (duration = 1800) => {
@@ -186,17 +184,12 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
 
   const step = (d: number) => { setPlaying(false); setIdx((i) => Math.min(scenes.length - 1, Math.max(0, i + d))); };
   // Semáforo de cada zona: valor de la imagen elegida frente a toda la historia de esa zona
-  const zoneLight = (k: ZoneKey): { light: Light; pc: number | null; pt: number | null } => {
-    if (!scene) return { light: 'verde', pc: null, pt: null };
-    const hist = (vv: SatVar) => scenes.map((s) => s[vv][k]).filter((x): x is number => x != null);
-    const c = scene.ndci[k], t = scene.turb[k];
-    const pc = c == null ? null : percentile(hist('ndci'), c), pt = t == null ? null : percentile(hist('turb'), t);
-    return { light: worst(pctLight(pc ?? 0), pctLight(pt ?? 0)), pc, pt };
-  };
+  const zoneLight = (k: ZoneKey) => lights[k];
 
   const todayIso = new Date().toISOString().slice(0, 10);
-  const riskToday = risk ? [...risk].reverse().find((d) => d.date <= todayIso) ?? risk.at(-1)! : null;
-  const riskNext = risk ? risk.filter((d) => d.date > (riskToday?.date ?? '')).slice(0, 7) : [];
+  const rw = useMemo(() => (risk ? riskWindow(risk, todayIso) : null), [risk, todayIso]);
+  const riskToday = rw?.today ?? null;
+  const riskNext = rw?.next ?? [];
   const riskMonthly = useMemo<Point[]>(() => {
     if (!risk) return [];
     const m = new Map<string, number>();
@@ -240,7 +233,7 @@ export function MarMenor({ geo, onBack }: { geo: FeatureCollection; onBack: () =
           </Source>
         )}
         {sat && scene && ZONE_ORDER.map((k) => {
-          const [lon, lat] = zoneCenter(sat.zones[k].geometry);
+          const [lon, lat] = centers![k];
           const val = scene[sv][k];
           return (
             <Marker key={k} longitude={lon} latitude={lat} anchor="center" onClick={(e) => { e.originalEvent.stopPropagation(); focusZone(k); }}>
